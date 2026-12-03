@@ -42,6 +42,8 @@ Danach **http://&lt;pi&gt;:8090** öffnen und eintragen: **KAI-Adresse + Edge-To
 - `POST /api/test?out=horn|lamp` — Ausgang kurz testen.
 - `POST /api/camera/event?secret=…` — Kamera-Webhook (Mobotix MxMessage).
 - `POST /api/position?lat=&lng=&speed_kmh=` — manuelle Testposition.
+- `POST /api/aufnahme?aktion=start|plus` — Aufzeichnung auf Knopfdruck starten bzw. um die Dauer verlängern (Knopf auf der
+  Seekarte; abgesichert wie `/api/display`: am Gerät ohne, aus dem Netz mit Display-Token). `GET` liefert nur den Zustand.
 
 Alles (außer dem Kamera-Webhook) ist mit dem **UI-Passwort** per Basic-Auth geschützt; die
 HACS-Integration nutzt dasselbe Passwort.
@@ -121,6 +123,32 @@ Gerät-seitig editierbar in der **lokalen Oberfläche** (`http://<pi>:8090`, Zah
   letzte Versuch (`gps-neustart.json`) kürzer zurückliegt — kein doppelter Neustart bei zwei Bordwächtern am selben Router, keine
   Schleife bei defekter Antenne. Ab 0.1.159 maßgeblich die Router-Adresse (aus KAI bzw. `host`), nicht `source`: in der Produktion
   steht `source` überall auf `manual` (Position über die Router-Diagnose an KAI); nur bei `nmea` (USB-GPS-Maus) nicht.
+
+## Aufzeichnung auf Knopfdruck (ab 0.1.162)
+
+Idee eines Schiffsführers, festgelegt von Peter am 03.12.2026 (Papier „Bordwächter: Kamera, SIFA und Seekarte“, Klick-Dummy
+https://claude.ai/artifact/HqYFmrXhjMcakZaEaJo5kM). Code: `aufnahme.go`, Prüfungen `aufnahme_test.go`.
+
+- **Auslöser**, je in KAI getrennt einschaltbar, Vorgabe **beide aus** (noch nicht freigegeben): Knopf auf der Seekarte
+  (`aufnahme.seekarte_knopf`) und Taster am Steuerstand (`gpio.aufnahme_pin`, -1 = keiner; Polung und Vorspannung wie der
+  Quittier-Taster, abgefragt alle 150 ms). **Ohne Auslöser läuft kein Mitschnitt**, der Ringspeicher wird geleert.
+- **Ringspeicher:** ffmpeg holt den kleinen RTSP-Strom der AXIS (`/axis-media/media.amp?resolution=854x480&fps=10&audio=0`, Adresse
+  aus der Kamera-Adresse in KAI) und schneidet ihn ohne Umrechnen (`-c:v copy`, `-an`) in 10-s-Stücke (MPEG-TS) nach
+  `/dev/shm/kai-aufnahme` (Arbeitsspeicher, schont die SD-Karte). Stücke älter als 1 h fallen weg (Sicherung: höchstens 1,5 GB).
+  Nimmt die Kamera 854×480 nicht an, versucht das Gerät 800×450 und 640×360 und meldet das im Geräte-Protokoll. Fehlt ffmpeg,
+  installiert das Gerät es einmal per apt.
+- **Ablauf:** Druck → Aufnahme von Druck − `vorlauf_sek` (30) bis Druck + `dauer_min` (2); jeder weitere Druck („+2 Min.“) verlängert
+  um die Dauer bis höchstens Druck + `max_min` (10). Danach die Stücke per `concat` zu einer MP4 (`+faststart`, ohne Ton). ffmpeg
+  springt beim Zuschnitt ohne Umrechnen auf das nächste Schlüsselbild — deshalb beginnt der Zuschnitt bis zu 7 s früher.
+  Auch im Hafenkreis (Ausnahme von der Bildregel). Position beim Druck und die Spur der Aufnahmezeit (aus der GPS-Quelle des
+  Geräts) reisen mit — KAI friert sie ein, `ship_positions` hält dort nur 30 Tage.
+- **An KAI:** Warteschlange `<Konfigordner>/aufnahmen/<ref>.json` + `.mp4` (übersteht Neustart). `POST /api/edge/aufzeichnung`
+  (`ref, start, ende, knopf, verlaengert, ausloeser, lat, lng, kmh, kurs, dauer_s, bytes, spur`) → `{id, video}`; ist `video`
+  falsch, `PUT /api/edge/aufzeichnung/<ref>/video` (`Content-Type: video/mp4`, Rohinhalt). Gelöscht wird erst nach 200; 404
+  (KAI kennt Aufzeichnungen noch nicht) → stündlich neu, sonstige Fehler nach 5 Min.
+- **Seekarte:** Knopf „● Aufnahme“ unten rechts auf der Karte (nur wenn eingeschaltet), während der Aufnahme „Aufnahme · noch m:ss“
+  + „+2 Min.“ und roter Rahmen, danach ~20 s „✓ Aufnahme m:ss gespeichert · wird an KAI gesendet“ — auch in der kleinen Ansicht.
+  Zustand in `/api/display` unter `aufnahme`.
 
 ## GPS per USB-Maus (günstige Alternative für kleine Boote)
 

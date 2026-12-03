@@ -80,6 +80,7 @@ type Config struct {
 		AckPin       int    `json:"ack_pin"`        // Quittier-Taster (Eingang), -1 = keiner
 		AckActiveLow bool   `json:"ack_active_low"` // Taster schaltet gegen GND → gedrückt = LOW (statt gegen 3,3V)
 		SifaKeyPin   int    `json:"sifa_key_pin"`   // Schlüsselschalter "SIFA an" (Eingang), -1 = keiner
+		AufnahmePin  int    `json:"aufnahme_pin"`   // Taster „Aufnahme“ am Steuerstand (Eingang), -1 = keiner (aufnahme.go, ab 0.1.162)
 		ActiveLow    bool   `json:"active_low"`     // Relais schaltet bei LOW
 		// Eingangs-Vorspannung (Bias) für Taster/Schalter. Leer = alt (sysfs, Chip-Default = Pull-Down).
 		// "pullup" = interner Pull-up übers character device (Taster gegen GND: Ruhe HIGH, gedrückt LOW).
@@ -115,6 +116,17 @@ type Config struct {
 		// Erkennung als Bild auf der Seekarte zeigen (außer in der Ruhe) — eigener Schalter, hängt nicht an der SIFA (ab 0.1.158)
 		Seekarte *bool `json:"seekarte,omitempty"`
 	} `json:"detect"`
+
+	// Aufzeichnung auf Knopfdruck (aufnahme.go, ab 0.1.162; Peter 2026-12-03). Aus KAI gepflegt, Vorgabe: Knopf aus, kein Taster
+	// (noch nicht freigegeben). Ohne Auslöser läuft kein Mitschnitt. 0/leer = Vorgabe (2 Min., höchstens 10, 30 s, 854x480, 10/s).
+	Aufnahme struct {
+		SeekarteKnopf bool   `json:"seekarte_knopf"` // Knopf auf der Seekarte
+		DauerMin      int    `json:"dauer_min"`      // je Druck
+		MaxMin        int    `json:"max_min"`        // höchstens je Aufnahme (ab dem ersten Druck)
+		VorlaufSek    int    `json:"vorlauf_sek"`    // vor dem Druck
+		Aufloesung    string `json:"aufloesung"`     // z. B. "854x480"
+		FPS           int    `json:"fps"`            // Bilder je Sekunde
+	} `json:"aufnahme"`
 
 	// AirPlay-Empfänger (nur Rolle Bildschirm/Bordmusik, aus KAI gepflegt): Bildschirm spiegelt Bild über
 	// uxplay, Bordmusik nimmt Ton über shairport-sync. Aus KAI kommt nur, ob/PIN/Name — das Bild/der Ton
@@ -196,6 +208,10 @@ func defaultConfig() *Config {
 	c.GPIO.Backend = "none"
 	c.GPIO.HornPin, c.GPIO.LampPin = 17, 27
 	c.GPIO.AckPin, c.GPIO.SifaKeyPin = 22, -1
+	c.GPIO.AufnahmePin = -1 // Taster für die Aufnahme: keiner (Vorgabe, noch nicht freigegeben)
+	// Aufnahme-Vorgaben eintragen, damit das Gerät sie an KAI meldet (sonst stünde dort „noch nicht vom Gerät gemeldet“)
+	c.Aufnahme.DauerMin, c.Aufnahme.MaxMin, c.Aufnahme.VorlaufSek = 2, 10, 30
+	c.Aufnahme.Aufloesung, c.Aufnahme.FPS = "854x480", 10
 	c.Camera.HoldSec = 20
 	c.DisplayView = "pilot"
 	c.DisplayRotate = "normal"

@@ -265,6 +265,20 @@ body.medienrolle .nur-bw{display:none!important}
   </div>
 
   <div class="card nur-bw">
+    <h2>Aufzeichnung auf Knopfdruck <span class="tag">noch nicht freigegeben</span></h2>
+    <div class="row">
+      <div><label>Knopf auf der Seekarte</label><select id="au_knopf"><option value="false">aus (Vorgabe)</option><option value="true">an</option></select></div>
+      <div><label>Taster am Steuerstand (GPIO-Eingang)</label><input id="io_aufn" type="number" placeholder="-1 = keiner (Vorgabe)"></div>
+      <div><label>Dauer je Druck (Min.)</label><input id="au_dauer" type="number" min="1" max="30" placeholder="2"></div>
+      <div><label>Höchstens (Min.)</label><input id="au_max" type="number" min="1" max="60" placeholder="10"></div>
+      <div><label>Vorlauf vor dem Druck (s)</label><input id="au_vor" type="number" min="0" max="300" placeholder="30"></div>
+      <div><label>Bildgröße</label><select id="au_res"><option value="854x480">854 × 480 (Vorgabe)</option><option value="800x450">800 × 450</option><option value="640x360">640 × 360</option><option value="1280x720">1280 × 720</option></select></div>
+      <div><label>Bilder je Sekunde</label><input id="au_fps" type="number" min="1" max="30" placeholder="10"></div>
+    </div>
+    <p class="muted" style="margin-top:6px">Aufgenommen wird nur, wenn der Knopf auf der Seekarte eingeschaltet oder ein Taster angeschlossen ist — sonst schneidet das Gerät auch keine Schleife mit. Beides bleibt aus, bis die Aufzeichnung freigegeben ist. Ist es an, hält der Bordwächter die letzte Stunde Kamerabild im Arbeitsspeicher vor (Schleife), daraus kommen die Sekunden vor dem Druck. Jeder Druck nimmt die eingestellte Dauer auf, ein weiterer Druck verlängert bis zur Höchstdauer. Aufnahmen gibt es auch im Hafenkreis, ohne Ton; sie gehen an KAI zum Bordbuch, das zur Uhrzeit passt, und bleiben dort dauerhaft. Ohne Netz lädt das Gerät sie nach. Der Taster schaltet wie der Quittier-Taster (gleiche Polung und Vorspannung, Karte „Verdrahtung / GPIO“).</p>
+  </div>
+
+  <div class="card nur-bw">
     <h2>Wetter &amp; Pegel (Anzeige)</h2>
     <div class="row">
       <div><label>Wetter anzeigen</label><select id="inf_w"><option value="true">ja</option><option value="false">nein</option></select></div>
@@ -514,6 +528,7 @@ async function loadCfg(){
   g('io_ack').value=c.gpio.ack_pin; g('io_key').value=c.gpio.sifa_key_pin; g('io_al').value=String(!!c.gpio.active_low); g('io_ackal').value=String(!!c.gpio.ack_active_low); g('io_inbias').value=c.gpio.input_bias||''
   g('cam_en').value=String(!!c.camera.enabled); g('cam_url').value=c.camera.snapshot_url||''; g('cam_stream').value=c.camera.stream_url||''; g('cam_hold').value=c.camera.hold_sec
   { const d=c.detect||{}; g('det_en').value=String(!!d.enabled); g('det_url').value=d.frigate_url||''; g('det_labels').value=d.labels||''; g('det_min').value=(d.min_score!=null?d.min_score:0.6); g('det_poll').value=(d.poll_sec||3); g('det_karte').value=String(schalterAus(c).karte); g('det_res').value=d.aufloesung||'1280x720'; g('det_hor').value=(d.horizont_prozent||0); g('det_unten').value=(d.unten_prozent||0) }
+  { const a=c.aufnahme||{}; g('au_knopf').value=String(!!a.seekarte_knopf); g('io_aufn').value=(c.gpio.aufnahme_pin!=null?c.gpio.aufnahme_pin:-1); g('au_dauer').value=a.dauer_min||2; g('au_max').value=a.max_min||10; g('au_vor').value=(a.vorlauf_sek!=null?a.vorlauf_sek:30); g('au_res').value=a.aufloesung||'854x480'; g('au_fps').value=a.fps||10 }
   { const i=c.info||{}; g('inf_w').value=String(i.weather!==false); g('inf_p').value=String(i.pegel!==false); g('inf_lat').value=i.lat||''; g('inf_lng').value=i.lng||''; g('inf_uuid').value=i.pegel_uuid||''; g('inf_label').value=i.pegel_label||''; g('inf_poll').value=(i.poll_sec||600) }
   const n=c.network||{}; g('n_mode').value=n.mode||'dhcp'; g('n_if').value=n.interface||'eth0'; g('n_addr').value=n.address||''; g('n_gw').value=n.gateway||''; g('n_dns').value=n.dns||''
   g('c_host').value=c.hostname||''; g('c_sshpw').value=''; g('c_vncpw').value=''
@@ -526,7 +541,8 @@ async function saveCfg(){
     send_position:g('c_sendpos').value==='true', standalone:g('c_standalone').value==='true', listen:':8090', ui_password:g('c_uipw').value, ha_password:g('c_hapw').value, hostname:g('c_host').value.trim(), display_token:g('c_disptok').value, display_view:g('c_dispview').value, display_rotate:g('c_disprot').value, display_size:g('c_dispsize').value, bundle_refresh_sec:300,
     gps:{source:g('g_src').value,host:g('g_host').value,device:g('g_dev').value,baud:num('g_baud'),auto_neustart:g('g_auto').value==='true',auto_neustart_min:num('g_automin'),auto_neustart_abstand_min:num('g_autoabst')},
     sifa:{an:g('sf_an').value==='true',deadman_on:g('sf_dm').value==='true',deadman_sec:num('sf_dms'),deadman_prewarn_sec:num('sf_pre'),kamera_alarm:g('sf_kamera').value==='true',kurs_alarm:g('sf_kurs').value==='true',realarm_sec:num('sf_re'),ruhe_hafen:g('sf_ruhehafen').value==='true',ruhe_min_kmh:parseFloat(g('sf_ruhemin').value)||0},
-    gpio:{backend:g('io_be').value,horn_pin:num('io_horn'),lamp_pin:num('io_lamp'),ack_pin:num('io_ack'),ack_active_low:g('io_ackal').value==='true',sifa_key_pin:num('io_key'),active_low:g('io_al').value==='true',input_bias:g('io_inbias').value},
+    gpio:{backend:g('io_be').value,horn_pin:num('io_horn'),lamp_pin:num('io_lamp'),ack_pin:num('io_ack'),ack_active_low:g('io_ackal').value==='true',sifa_key_pin:num('io_key'),aufnahme_pin:num('io_aufn'),active_low:g('io_al').value==='true',input_bias:g('io_inbias').value},
+    aufnahme:{seekarte_knopf:g('au_knopf').value==='true',dauer_min:num('au_dauer'),max_min:num('au_max'),vorlauf_sek:num('au_vor'),aufloesung:g('au_res').value,fps:num('au_fps')},
     camera:{enabled:g('cam_en').value==='true',snapshot_url:g('cam_url').value,stream_url:g('cam_stream').value,hold_sec:num('cam_hold')},
     detect:{enabled:g('det_en').value==='true',frigate_url:g('det_url').value,labels:g('det_labels').value,min_score:Number(g('det_min').value)||0,poll_sec:num('det_poll'),seekarte:g('det_karte').value==='true',aufloesung:g('det_res').value,horizont_prozent:num('det_hor'),unten_prozent:num('det_unten')},
     info:{weather:g('inf_w').value==='true',pegel:g('inf_p').value==='true',lat:g('inf_lat').value,lng:g('inf_lng').value,pegel_uuid:g('inf_uuid').value,pegel_label:g('inf_label').value,poll_sec:num('inf_poll')},

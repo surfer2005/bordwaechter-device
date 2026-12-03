@@ -211,6 +211,9 @@ func (a *App) statusWithInfo() map[string]any {
 	if inf := a.getInfo(); inf != nil {
 		m["info"] = inf
 	}
+	if istBordwaechterRolle(a.getCfg().Rolle) {
+		m["aufnahme"] = a.aufnahmeZustand() // Aufzeichnung auf Knopfdruck (aufnahme.go): Knopf/Anzeige auf der Seekarte
+	}
 	if sys := a.getSys(); sys != nil {
 		m["system"] = sys
 	}
@@ -704,6 +707,9 @@ func (a *App) routes() *http.ServeMux {
 			_ = syscall.Reboot(syscall.LINUX_REBOOT_CMD_POWER_OFF)
 		}()
 	}))
+
+	// Aufzeichnung auf Knopfdruck: Knopf auf der Seekarte (Absicherung wie /api/display: am Gerät ohne, aus dem Netz mit Token)
+	mux.HandleFunc("/api/aufnahme", a.handleAufnahme)
 
 	mux.HandleFunc("/api/ack", a.guard(func(w http.ResponseWriter, r *http.Request) {
 		a.eng.Ack()

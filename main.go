@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.161"
+const version = "0.1.162"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -475,23 +475,26 @@ func main() {
 	go app.detectLoop()      // Objekterkennung (nur aktiv, wenn cfg.Detect.Enabled)
 	go app.erkennungPflege() // Objekterkennung: Einrichtung nach Treiber-Neustart fortsetzen, Konfig nachziehen
 	erkennungMelden = app.erkennungZustand
-	go app.infoLoop()         // Wetter + Pegel für die Anzeige (nur aktiv, wenn cfg.Info.Weather/Pegel)
-	go app.sysLoop()          // Pi-Zustand (CPU-Temp/Last/RAM/Platte) für die HA-Integration
-	go app.auftragLoop()      // alle 10 s: wartet ein Auftrag (Speedtest)?
-	go app.heartbeatLoop()    // minütlicher Herzschlag an KAI (Version + Gesundheit fürs Monitoring)
-	go app.devlogLoop()       // Geräte-Protokoll (Ereignisse/Fehler, offline gepuffert) → KAI
-	go app.smartmeterLoop()   // Smartmeter-Bridge: Zähler per Modbus lesen (Konfig aus KAI) → an KAI pushen
-	go app.netScanLoop()      // Netz-Lebenszeichen: Scan-Ziele aus KAI, Ping+ARP, Status zurück (Asset Manager)
-	go app.routerLoop()       // Teltonika-Router-Diagnose per Modbus → KAI (Asset Manager/Monitoring)
-	go app.gpsNeustartLoop()  // Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go)
-	go app.kmLoop()           // Tageskilometer vom/auf die Platte (reboot-fest)
-	go app.releaseCheckLoop() // GitHub-Release-Tag stündlich cachen (für „neue Version"-Hinweis)
-	go app.netLoop()          // Streckennetz + Anlegestellen cachen (Standalone-/Offline-Navigation)
-	go app.kaiStartSync()     // Einstellungen einmal mit KAI abgleichen (Stand kann sich offline geändert haben)
-	go app.sensorLoop()       // Sensoren (Shelly/ESPHome/Web-IO) über den MQTT-Empfänger auf Port 1883 → KAI
-	go app.lichtLoop()        // Licht über das DALI-Gateway im Bord-Netz (Befehle aus KAI, Lichtplan, Störungen)
-	go app.lichtBefehlLoop()  // schneller Befehls-Abruf (0,5 s) für zügige Reaktion beim Schalten
-	go app.sensorBefehlLoop() // Steckdosen (Shelly-Relais) aus KAI schalten, 0,5-s-Abruf wie beim Licht
+	go app.infoLoop()              // Wetter + Pegel für die Anzeige (nur aktiv, wenn cfg.Info.Weather/Pegel)
+	go app.sysLoop()               // Pi-Zustand (CPU-Temp/Last/RAM/Platte) für die HA-Integration
+	go app.auftragLoop()           // alle 10 s: wartet ein Auftrag (Speedtest)?
+	go app.heartbeatLoop()         // minütlicher Herzschlag an KAI (Version + Gesundheit fürs Monitoring)
+	go app.devlogLoop()            // Geräte-Protokoll (Ereignisse/Fehler, offline gepuffert) → KAI
+	go app.smartmeterLoop()        // Smartmeter-Bridge: Zähler per Modbus lesen (Konfig aus KAI) → an KAI pushen
+	go app.netScanLoop()           // Netz-Lebenszeichen: Scan-Ziele aus KAI, Ping+ARP, Status zurück (Asset Manager)
+	go app.routerLoop()            // Teltonika-Router-Diagnose per Modbus → KAI (Asset Manager/Monitoring)
+	go app.gpsNeustartLoop()       // Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go)
+	go app.kmLoop()                // Tageskilometer vom/auf die Platte (reboot-fest)
+	go app.releaseCheckLoop()      // GitHub-Release-Tag stündlich cachen (für „neue Version"-Hinweis)
+	go app.netLoop()               // Streckennetz + Anlegestellen cachen (Standalone-/Offline-Navigation)
+	go app.kaiStartSync()          // Einstellungen einmal mit KAI abgleichen (Stand kann sich offline geändert haben)
+	go app.sensorLoop()            // Sensoren (Shelly/ESPHome/Web-IO) über den MQTT-Empfänger auf Port 1883 → KAI
+	go app.lichtLoop()             // Licht über das DALI-Gateway im Bord-Netz (Befehle aus KAI, Lichtplan, Störungen)
+	go app.lichtBefehlLoop()       // schneller Befehls-Abruf (0,5 s) für zügige Reaktion beim Schalten
+	go app.sensorBefehlLoop()      // Steckdosen (Shelly-Relais) aus KAI schalten, 0,5-s-Abruf wie beim Licht
+	go app.aufnahmeRingLoop()      // Aufzeichnung auf Knopfdruck: Mitschnitt in den Ringspeicher, nur wenn ein Auslöser an ist
+	go app.aufnahmeTasterLoop()    // Taster am Steuerstand für die Aufnahme (falls eingestellt)
+	go app.aufnahmeHochladenLoop() // fertige Aufnahmen an KAI (Warteschlange übersteht Neustart und Netzausfall)
 
 	log.Printf("KAI-Bordgerät %s, Rolle Bordwächter — lokale Oberfläche auf %s (GPS-Quelle: %s, GPIO: %s)",
 		version, cfg.Listen, cfg.GPS.Source, cfg.GPIO.Backend)

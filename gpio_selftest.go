@@ -230,6 +230,9 @@ func runGpioSelftest(cfg *Config) gpioSelftestResult {
 	if cfg.GPIO.SifaKeyPin >= 0 {
 		r.Inputs = append(r.Inputs, selftestInput(cfg.GPIO.SifaKeyPin, "SIFA-Schlüssel", false, hb, cfg.GPIO.InputBias))
 	}
+	if cfg.GPIO.AufnahmePin >= 0 {
+		r.Inputs = append(r.Inputs, selftestInput(cfg.GPIO.AufnahmePin, "Aufnahme-Taster", cfg.GPIO.AckActiveLow, hb, cfg.GPIO.InputBias))
+	}
 	if !sysfs {
 		r.Hinweis = "Das alte /sys/class/gpio fehlt (neuer Kernel). GPIO liefe hier nur über das character device (/dev/gpiochip*) — dafür bräuchte es ein gpiod-Backend."
 	} else if hb != 0 {

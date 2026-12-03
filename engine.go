@@ -294,6 +294,30 @@ func (e *Engine) CurrentPos() Position {
 	return e.pos
 }
 
+// LeseEingang: Pegel eines GPIO-Eingangs (true = HIGH) — für den Aufnahme-Taster (aufnahme.go).
+func (e *Engine) LeseEingang(pin int) (bool, error) {
+	e.mu.Lock()
+	g := e.gpio
+	e.mu.Unlock()
+	if g == nil {
+		return false, nil
+	}
+	return g.ReadInput(pin)
+}
+
+// SpurZwischen: Positionen der Spur im Zeitraum [von, bis] (Kopie) — für die Aufnahme (aufnahme.go).
+func (e *Engine) SpurZwischen(von, bis time.Time) []spurPunkt {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	var out []spurPunkt
+	for _, p := range e.spur {
+		if !p.TS.Before(von) && !p.TS.After(bis) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func (e *Engine) CameraHazard() {
 	e.mu.Lock()
 	hold := e.cfg.Camera.HoldSec

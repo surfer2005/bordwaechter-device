@@ -110,6 +110,18 @@
  /* Kamera-Hinweis unten links (Dunkelheit / Ausfall der Erkennung), gleiche Machart wie „SEEKARTE · OpenSeaMap“ oben rechts */
  .ecdisbadge.kamhinweis{right:auto;top:auto;left:10px;bottom:10px;color:#ffd98a}
  .ecdisbadge.kamhinweis.aus{color:#ffb3a8}
+ /* Aufzeichnung auf Knopfdruck (ab 0.1.162, Dummy HqYFmrXhjMcakZaEaJo5kM): Knopf unten rechts auf der Karte, roter Rahmen während der Aufnahme */
+ .aufn{position:absolute;right:10px;bottom:30px;z-index:460;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
+ .aufn button{font:800 16px system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:2px solid #E8614E;background:#0e2a26e6;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+ .aufn button:disabled{opacity:.45;cursor:default}
+ .aufn button .p{width:14px;height:14px;border-radius:50%;background:#E8614E}
+ .aufn .lauf{font:800 15px var(--mono);padding:12px 14px;border-radius:12px;background:#E8614E;color:#fff;display:inline-flex;align-items:center;gap:8px}
+ .aufn .lauf .p{width:12px;height:12px;border-radius:50%;background:#fff;animation:aufnbl 1s steps(2,start) infinite}
+ .aufn .ok{font:700 14px system-ui,sans-serif;padding:12px 14px;border-radius:12px;background:#0e2a26e6;color:#9fe3c4;border:1px solid #3FC28C}
+ .aufn .hin{font:700 13px system-ui,sans-serif;padding:10px 12px;border-radius:12px;background:#0e2a26e6;color:#ffd98a;border:1px solid #B16A12;max-width:320px}
+ @keyframes aufnbl{50%{opacity:.3}}
+ @media (prefers-reduced-motion:reduce){.aufn .lauf .p{animation:none}}
+ .mapwrap.nimmt{box-shadow:inset 0 0 0 3px #E8614E}
  .switchbtn{text-decoration:none;display:inline-flex;align-items:center;font-size:.95rem}
  .harbortip{background:#0e2a26e6!important;color:#ffd98a!important;border:0!important;font:700 12px var(--mono);box-shadow:none!important;padding:2px 8px;border-radius:5px}
  .harbortip::before{display:none!important}
@@ -276,6 +288,7 @@
           <div class="xhair"><svg viewBox="0 0 240 240"><circle class="xh-ring" cx="120" cy="120" r="56"/><circle class="xh-ring xh-faint" cx="120" cy="120" r="104"/><line class="xh-line" x1="16" y1="120" x2="224" y2="120"/><line class="xh-line" x1="120" y1="16" x2="120" y2="224"/></svg></div>
           <div class="ecdisbadge">SEEKARTE · OpenSeaMap</div>
           <div class="ecdisbadge kamhinweis" id="kamhinweis" style="display:none"></div>
+          <div class="aufn" id="aufn" style="display:none"></div>
         </div>
       </section>
     </div>
@@ -474,9 +487,43 @@ function render(s){
   else if(s.kamera_dunkel){kh.textContent='Kamera · Erkennung eingeschränkt (dunkel)';kh.className='ecdisbadge kamhinweis';kh.style.display=''}
   else kh.style.display='none'
 
+  aufnahmeZeigen(s.aufnahme)
   ansichtSetzen(s,hasAdvisory)
   drawMap(s)
 }
+
+// Aufzeichnung auf Knopfdruck (ab 0.1.162): Knopf nur, wenn er in KAI eingeschaltet ist; während der Aufnahme Restzeit + „+2 Min.“,
+// danach ~20 s „✓ Aufnahme m:ss gespeichert · wird an KAI gesendet“. Läuft eine Aufnahme über den Taster, steht die Anzeige auch ohne Knopf da.
+var aufnHinweis='',aufnHinweisBis=0
+function mmss(sek){sek=Math.max(0,Math.round(sek||0));return Math.floor(sek/60)+':'+String(sek%60).padStart(2,'0')}
+function aufnahmeZeigen(a){
+  var el=$('aufn'),mw=$('mapwrap')
+  if(!a||(!a.knopf&&!a.laeuft&&!(a.fertig_dauer_s>0&&a.fertig_vor_s<20))){el.style.display='none';mw.classList.remove('nimmt');return}
+  var h=''
+  if(a.laeuft){
+    h='<span class="lauf"><span class="p"></span>Aufnahme · noch '+mmss(a.rest_s)+'</span>'
+    if(a.knopf)h+='<button type="button" data-aufn="plus"'+(a.kann_verlaengern?'':' disabled title="Höchstdauer erreicht"')+'>+2 Min.</button>'
+  }else if(a.speichert){
+    h='<span class="ok">Aufnahme wird gespeichert …</span>'
+  }else{
+    if(a.fertig_dauer_s>0&&a.fertig_vor_s<20)h+=a.fertig_fehler?'<span class="hin">Aufnahme konnte nicht gespeichert werden</span>':'<span class="ok">✓ Aufnahme '+mmss(a.fertig_dauer_s)+' gespeichert · '+(a.fertig_gesendet?'an KAI gesendet':'wird an KAI gesendet')+'</span>'
+    if(a.knopf)h+='<button type="button" data-aufn="start"><span class="p"></span>Aufnahme</button>'
+  }
+  if(aufnHinweis&&Date.now()<aufnHinweisBis)h='<span class="hin">'+aufnHinweis.replace(/[<>&]/g,'')+'</span>'+h
+  el.innerHTML=h;el.style.display=''
+  mw.classList.toggle('nimmt',!!a.laeuft)
+}
+$('aufn').addEventListener('click',async function(ev){
+  var b=ev.target.closest('button[data-aufn]');if(!b||b.disabled)return
+  b.disabled=true
+  try{
+    var r=await fetch('/api/aufnahme?aktion='+b.getAttribute('data-aufn')+(token?('&token='+encodeURIComponent(token)):''),{method:'POST',cache:'no-store'})
+    var j=await r.json()
+    if(!j.ok&&j.hinweis){aufnHinweis=j.hinweis;aufnHinweisBis=Date.now()+6000}
+    aufnahmeZeigen(j.aufnahme)
+  }catch(e){aufnHinweis='Keine Verbindung zum Bordwächter';aufnHinweisBis=Date.now()+6000}
+  setTimeout(load,300)
+})
 
 // Kleine Ansicht: Wunsch des Schiffsführers (sessionStorage), wirksam nur unterwegs mit Kurs-Zeile; Alarm zeigt die volle Ansicht.
 var KLEIN_KEY='bw_seekarte_klein',letzterStand=null
