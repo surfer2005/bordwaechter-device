@@ -148,7 +148,11 @@ func (a *App) gpsNeustartLoop() {
 	time.Sleep(90 * time.Second)
 	for {
 		cfg := a.getCfg()
-		if cfg.GPS.Source == "teltonika" {
+		// Nicht an der GPS-Quelle des Geräts festmachen (0.1.159): in der Produktion steht sie bei allen Bordwächtern auf
+		// „manual“, die Position läuft über die Router-Diagnose an KAI — der Router ist trotzdem das GPS des Schiffs. Maßgeblich
+		// ist die Router-Adresse (routerZiel: aus KAI bzw. GPS-Quelle). Nur mit USB-GPS-Maus nicht: dann hat der Router
+		// womöglich gar kein GPS, eine alte Fix-Zeit hieße dort nichts.
+		if cfg.GPS.Source != "nmea" {
 			host, port, unit := a.routerZiel()
 			if st := gpsNeustartPruefen(autoNeustartVon(cfg), host, port, unit, time.Now()); st != nil {
 				go a.gpsNeustartMelden(*st)

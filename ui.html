@@ -205,7 +205,7 @@ body.medienrolle .nur-bw{display:none!important}
       <div><label>nach … Min. ohne Fix</label><input id="g_automin" type="number" placeholder="10"></div>
       <div><label>frühestens wieder nach … Min.</label><input id="g_autoabst" type="number" placeholder="120"></div>
     </div>
-    <p class="muted" style="margin-top:6px">Automatischer Neustart: nur Teltonika. Liegt der GPS-Fix länger als eingestellt zurück, startet der Bordwächter den Router per Modbus neu (wie „Router neu starten (Modbus)“ in KAI). Läuft der Router noch keinen Mindestabstand (z. B. gerade von Hand neu gestartet) oder lag der letzte Versuch kürzer zurück, wartet er.</p>
+    <p class="muted" style="margin-top:6px">Automatischer Neustart: für den Teltonika-Router unter „Host“ bzw. der Router-Adresse aus KAI (nicht bei USB-GPS-Maus). Liegt der GPS-Fix länger als eingestellt zurück, startet der Bordwächter den Router per Modbus neu (wie „Router neu starten (Modbus)“ in KAI). Läuft der Router noch keinen Mindestabstand (z. B. gerade von Hand neu gestartet) oder lag der letzte Versuch kürzer zurück, wartet er.</p>
     <p class="muted" style="margin-top:6px">Speed/Heading werden wie Lat/Lng im gewählten Format gelesen (float32 = 2 Register). -1 = nicht vorhanden → Tempo wird aus der Bewegung abgeleitet.</p>
   </div>
 

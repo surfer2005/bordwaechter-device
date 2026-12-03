@@ -112,7 +112,8 @@ Gerät-seitig editierbar in der **lokalen Oberfläche** (`http://<pi>:8090`, Zah
   `auto_neustart_min` zurück, schreibt der Bordwächter Register 206 = 1 (Neustart) und meldet das an KAI
   (`POST /api/edge/router-auto-neustart`). Nicht, solange der Router (Register 1) noch keinen Mindestabstand läuft oder der eigene
   letzte Versuch (`gps-neustart.json`) kürzer zurückliegt — kein doppelter Neustart bei zwei Bordwächtern am selben Router, keine
-  Schleife bei defekter Antenne.
+  Schleife bei defekter Antenne. Ab 0.1.159 maßgeblich die Router-Adresse (aus KAI bzw. `host`), nicht `source`: in der Produktion
+  steht `source` überall auf `manual` (Position über die Router-Diagnose an KAI); nur bei `nmea` (USB-GPS-Maus) nicht.
 
 ## GPS per USB-Maus (günstige Alternative für kleine Boote)
 
