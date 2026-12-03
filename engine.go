@@ -925,7 +925,9 @@ func (e *Engine) Tick(now time.Time) {
 	ackPin := cfg.GPIO.AckPin
 	ackActiveLow := cfg.GPIO.AckActiveLow
 	// Snapshot-Bedarf (nur beim Aufsteigen + Kamera)
-	wantSnapshot := eventRising && cfg.Camera.Enabled && cfg.Camera.SnapshotURL != ""
+	// Im Hafenkreis kein Bild an KAI (Peter 03.12.: „im Hafenkreis die Bilder nicht schicken“) — auch nicht beim Alarm
+	wantSnapshot := eventRising && cfg.Camera.Enabled && cfg.Camera.SnapshotURL != "" &&
+		bildErlaubt(st.PosValid, st.PosAgeSec, st.ImHafen, b != nil && len(b.Haefen) > 0)
 	snapURL := cfg.Camera.SnapshotURL
 	reasonDetail := alarmReason(st, camHazard)
 	e.mu.Unlock()
@@ -990,6 +992,20 @@ func alarmReason(st Status, cam bool) string {
 		out += " + " + p
 	}
 	return out
+}
+
+// bildErlaubt (rein, testbar): Bilder an KAI nur außerhalb jedes Hafenkreises (Peter 2026-12-03: „die einzige Entscheidung … ist,
+// dass wir im Hafenkreis die Bilder nicht schicken“). Ohne frische Position oder ohne bekannte Hafenkreise lässt sich der Hafen
+// nicht ausschließen → kein Bild. Die Erkennung selbst (Art, Uhrzeit, Position) geht weiter an KAI, nur ohne Bild.
+func bildErlaubt(posValid bool, posAgeSec int, imHafen string, haefenBekannt bool) bool {
+	return posValid && posAgeSec <= 120 && imHafen == "" && haefenBekannt
+}
+
+// BildErlaubt: dieselbe Regel mit dem aktuellen Stand (für die Erkennung in detect.go).
+func (e *Engine) BildErlaubt() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return bildErlaubt(e.status.PosValid, e.status.PosAgeSec, e.status.ImHafen, e.bundle != nil && len(e.bundle.Haefen) > 0)
 }
 
 func (e *Engine) Status() Status {

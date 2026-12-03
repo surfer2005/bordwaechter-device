@@ -181,3 +181,26 @@ func TestAktiveObjekte(t *testing.T) {
 		t.Fatalf("aus: %v", got)
 	}
 }
+
+// Im Hafenkreis kein Bild an KAI (Peter 03.12.: „im Hafenkreis die Bilder nicht schicken“)
+func TestBildNurAusserhalbDesHafens(t *testing.T) {
+	fall := []struct {
+		name          string
+		posOk         bool
+		alter         int
+		hafen         string
+		haefenBekannt bool
+		soll          bool
+	}{
+		{"draußen auf dem See", true, 3, "", true, true},
+		{"im Hafenkreis Romanshorn", true, 3, "Hafen Romanshorn", true, false},
+		{"ohne Position", false, 0, "", true, false},
+		{"Position veraltet", true, 600, "", true, false},
+		{"keine Hafenkreise bekannt", true, 3, "", false, false},
+	}
+	for _, f := range fall {
+		if got := bildErlaubt(f.posOk, f.alter, f.hafen, f.haefenBekannt); got != f.soll {
+			t.Errorf("%s: erwartet %v, bekam %v", f.name, f.soll, got)
+		}
+	}
+}

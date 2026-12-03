@@ -159,7 +159,11 @@ func (a *App) pollFrigate(cfg *Config, seen map[string]bool) {
 			continue
 		}
 		seen[e.ID] = true // ab jetzt als gemeldet merken
-		snap := fetchSnapshotB64(fmt.Sprintf("%s/api/events/%s/snapshot.jpg", base, url.PathEscape(e.ID)))
+		// Im Hafenkreis (oder ohne Position) kein Bild an KAI — nur die Erkennung selbst (Peter 03.12.)
+		snap := ""
+		if a.eng.BildErlaubt() {
+			snap = fetchSnapshotB64(fmt.Sprintf("%s/api/events/%s/snapshot.jpg", base, url.PathEscape(e.ID)))
+		}
 		detail := fmt.Sprintf("%s erkannt (%.0f%%)", labelDe(e.Label), score*100)
 		k := a.getKai()
 		if k == nil || cfg.EdgeToken == "" {

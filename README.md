@@ -100,10 +100,14 @@ Gerät-seitig editierbar in der **lokalen Oberfläche** (`http://<pi>:8090`, Zah
 - `bundle_refresh_sec` — wie oft das Bundle (Schiff, Soll-Zeiten, Kurs-Grenzen) von KAI geholt wird.
 
 **GPS** (`gps`)
-- `source` — `manual` = **automatisch das GPS des Routers** (Vorgabe, ab 0.1.160, `routergps.go`): dieselben Register wie die
+- `source` — ab 0.1.161 nur noch **Router** (`teltonika`, Vorgabe; ältere `manual`/leer genauso) oder **USB-GPS-Maus** (`nmea`).
+  Router = das GPS des Routers (`routergps.go`): dieselben Register wie die
   Router-Diagnose für KAI (Registerkarte aus KAI, sonst Breite 143 / Länge 145 / Tempo 179, float32), Router-Adresse aus KAI bzw.
   `host`; eine über `/api/position` gesetzte Position (nur Test) gilt 2 Minuten vor. An KAI meldet das Gerät die Position dann nur,
-  wenn die Router-Diagnose aus ist (sonst doppelt). `teltonika` = eigene Register (unten), `nmea` = USB-GPS-Maus.
+  wenn die Router-Diagnose aus ist (sonst doppelt). Die Felder `port`/`unit`/`lat_reg`/`lng_reg`/`speed_reg`/`heading_reg`/`format`/`poll_sec`
+  stehen nicht mehr auf der Geräteseite (Peter 03.12.: „das versteht doch gar keiner“).
+- **Bilder an KAI** (ab 0.1.161, `bildErlaubt` in engine.go): im Hafenkreis und ohne frische Position kein Bild — weder bei der
+  Erkennung noch beim Alarm; die Erkennung selbst geht weiter an KAI. KAI löscht Bilder und Erkennungen nach 30 Tagen (`edge-bilder.js`).
 - **Modbus** (`teltonika`): `host` / `port` (`502`) / `unit` (`1`) — Verbindung;
   `lat_reg` (`0`) / `lng_reg` (`2`) / `speed_reg` (`-1` = keins) / `heading_reg` (`-1` = keins) —
   Holding-Register; **an der echten Teltonika verifizieren** (Defaults sind Platzhalter);

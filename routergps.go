@@ -9,7 +9,11 @@ package main
 // „manual“ (Vorgabe, Lat-Register Platzhalter 0). Seekarte und Pilot am Steuerstand und der Kurs-Alarm hatten dort keine
 // Position.
 //
-// Jetzt: GPS-Quelle „manual“ (bzw. leer) heißt „automatisch“: kennt das Gerät eine Router-Adresse (aus KAI oder „Host“), liest
+// Peter 03.12. abends: „automatisch GPS des Routers, USB und dann noch wieder Teltonika, das versteht doch gar keiner“ → ab 0.1.161
+// gibt es nur noch ZWEI Möglichkeiten: „Router“ (Vorgabe; gespeichert als „teltonika“, ältere Werte „manual“/leer gelten genauso) und
+// „USB-GPS-Maus“ („nmea“). Register, Port, Unit und Format stellt niemand mehr ein — sie kommen aus der Registerkarte in KAI.
+//
+// Router: kennt das Gerät eine Router-Adresse (aus KAI oder „Host“), liest
 // es dieselben Register wie die Router-Diagnose für KAI — aus der Registerkarte in KAI, sonst Breite 143, Länge 145, Tempo 179
 // (float32, wie am Teltonika der MS-LINDAU geprüft). Eine EINE Quelle, keine Einstellung nötig. Eine von Hand gesetzte Position
 // (/api/position, nur zum Testen) geht vor, solange sie frisch ist. „teltonika“ (eigene Register) und „nmea“ (USB-GPS-Maus)
@@ -108,9 +112,9 @@ func (g *autoGPS) Read() (Position, error) {
 	return (&TeltonikaGPS{cfg: &c}).Read()
 }
 
-// gpsQuelleBauen: „teltonika“ und „nmea“ wie gehabt, alles andere (Vorgabe „manual“) automatisch über den Router.
+// gpsQuelleBauen: „nmea“ = USB-GPS-Maus, alles andere = Router (s. oben).
 func (a *App) gpsQuelleBauen(cfg *Config) GPSSource {
-	if cfg.GPS.Source == "teltonika" || cfg.GPS.Source == "nmea" {
+	if cfg.GPS.Source == "nmea" {
 		return buildGPS(cfg, a.manual)
 	}
 	return &autoGPS{a: a}

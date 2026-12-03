@@ -150,10 +150,15 @@ func TestOhneRouterAdresseKeinePosition(t *testing.T) {
 	}
 }
 
-func TestTeltonikaUndNmeaBleiben(t *testing.T) {
+// Nur noch zwei Möglichkeiten (ab 0.1.161): Router („teltonika“, ältere „manual“/leer genauso) und USB-GPS-Maus („nmea“).
+func TestNurRouterOderUsb(t *testing.T) {
 	a := appMitRouter(t, "192.168.9.1", 502, "teltonika")
-	if _, ok := a.src.(*TeltonikaGPS); !ok {
-		t.Fatalf("„teltonika“ bleibt eigene Register, ist %T", a.src)
+	for _, q := range []string{"teltonika", "manual", ""} {
+		c := defaultConfig()
+		c.GPS.Source = q
+		if _, ok := a.gpsQuelleBauen(c).(*autoGPS); !ok {
+			t.Fatalf("„%s“ muss das GPS des Routers nehmen", q)
+		}
 	}
 	c := defaultConfig()
 	c.GPS.Source = "nmea"
@@ -172,8 +177,9 @@ func TestPositionAnKaiNichtDoppelt(t *testing.T) {
 	if !a.positionAnKai(a.cfg, a.src) {
 		t.Fatal("Router-Diagnose aus: dann muss das Gerät die Position melden")
 	}
-	b := appMitRouter(t, "192.168.9.1", 502, "teltonika")
-	if !b.positionAnKai(b.cfg, b.src) {
-		t.Fatal("„teltonika“ meldet wie bisher")
+	c := defaultConfig()
+	c.GPS.Source = "nmea"
+	if !a.positionAnKai(c, a.gpsQuelleBauen(c)) {
+		t.Fatal("USB-GPS-Maus meldet wie bisher selbst an KAI (keine Router-Diagnose mit GPS)")
 	}
 }

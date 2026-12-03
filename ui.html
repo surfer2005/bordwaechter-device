@@ -190,24 +190,15 @@ body.medienrolle .nur-bw{display:none!important}
   <div class="card nur-bw">
     <h2>GPS-Quelle</h2>
     <div class="row">
-      <div><label>Quelle</label><select id="g_src"><option value="manual">automatisch (GPS des Routers)</option><option value="nmea">USB-GPS-Maus (NMEA)</option><option value="teltonika">Teltonika (Modbus)</option></select></div>
-      <div><label>Gerät (USB-GPS-Maus)</label><input id="g_dev" placeholder="/dev/ttyACM0"></div>
-      <div><label>Baud (USB-GPS-Maus)</label><input id="g_baud" type="number" placeholder="9600"></div>
-      <div><label>Host</label><input id="g_host"></div>
-      <div><label>Port</label><input id="g_port" type="number"></div>
-      <div><label>Unit</label><input id="g_unit" type="number"></div>
-      <div><label>Lat-Register</label><input id="g_lat" type="number"></div>
-      <div><label>Lng-Register</label><input id="g_lng" type="number"></div>
-      <div><label>Speed-Register (-1=aus)</label><input id="g_speed" type="number"></div>
-      <div><label>Heading-Register (-1=aus)</label><input id="g_head" type="number"></div>
-      <div><label>Format</label><select id="g_fmt"><option>float32</option><option>int32_1e7</option><option>int32_1e6</option></select></div>
-      <div><label>Poll (s)</label><input id="g_poll" type="number"></div>
+      <div><label>Quelle</label><select id="g_src" onchange="updateGpsFelder()"><option value="teltonika">Router</option><option value="nmea">USB-GPS-Maus</option></select></div>
+      <div id="f_ghost"><label>Router-Adresse</label><input id="g_host" placeholder="z. B. 192.168.9.1"></div>
+      <div id="f_gdev"><label>Gerät (USB-GPS-Maus)</label><input id="g_dev" placeholder="/dev/ttyACM0"></div>
+      <div id="f_gbaud"><label>Baud (USB-GPS-Maus)</label><input id="g_baud" type="number" placeholder="9600"></div>
       <div><label>Router bei GPS ohne Fix neu starten</label><select id="g_auto"><option value="true">automatisch</option><option value="false">aus</option></select></div>
       <div><label>nach … Min. ohne Fix</label><input id="g_automin" type="number" placeholder="10"></div>
       <div><label>frühestens wieder nach … Min.</label><input id="g_autoabst" type="number" placeholder="120"></div>
     </div>
-    <p class="muted" style="margin-top:6px">Automatischer Neustart: für den Teltonika-Router unter „Host“ bzw. der Router-Adresse aus KAI (nicht bei USB-GPS-Maus). Liegt der GPS-Fix länger als eingestellt zurück, startet der Bordwächter den Router per Modbus neu (wie „Router neu starten (Modbus)“ in KAI). Läuft der Router noch keinen Mindestabstand (z. B. gerade von Hand neu gestartet) oder lag der letzte Versuch kürzer zurück, wartet er.</p>
-    <p class="muted" style="margin-top:6px">Speed/Heading werden wie Lat/Lng im gewählten Format gelesen (float32 = 2 Register). -1 = nicht vorhanden → Tempo wird aus der Bewegung abgeleitet.</p>
+    <p class="muted" style="margin-top:6px">Router: der Bordwächter liest das GPS des Teltonika-Routers (die Adresse kommt aus KAI). USB-GPS-Maus: nur für Boote ohne Router. Liegt der GPS-Fix länger als eingestellt zurück, startet der Bordwächter den Router selbst neu — nicht, wenn der Router noch keinen Mindestabstand läuft oder der letzte Versuch kürzer zurückliegt.</p>
   </div>
 
   <div class="card nur-bw">
@@ -322,6 +313,7 @@ function g(id){return document.getElementById(id)}
 async function post(u){ try{ await fetch(u,{method:'POST'}) }catch(e){} }
 async function setPos(){ await post('/api/position?lat='+g('m_lat').value+'&lng='+g('m_lng').value+'&speed_kmh='+g('m_sp').value) }
 function setField(id, active){ var e=g(id); if(!e)return; e.style.opacity=active?'':'.4'; var c=e.querySelector('input,select'); if(c) c.disabled=!active }
+function updateGpsFelder(){ const usb=g('g_src').value==='nmea'; g('f_ghost').style.display=usb?'none':''; g('f_gdev').style.display=usb?'':'none'; g('f_gbaud').style.display=usb?'':'none' }
 function updateSifaFields(){
   // Felder passend zu den Schaltern aktiv/ausgegraut (SIFA aus → nichts läuft)
   var an=g('sf_an').value==='true', dm=an&&g('sf_dm').value==='true'
@@ -512,8 +504,8 @@ async function loadCfg(){
   g('c_base').value=c.kai_base_url||''; window.__tok=c.edge_token||''; g('c_token').value=ausKai&&c.edge_token?(c.edge_token.slice(0,8)+'… (gekoppelt)'):(c.edge_token||''); g('c_ship').value=c.ship_id||0
   g('c_sendpos').value=String(!!c.send_position); g('c_standalone').value=String(!!c.standalone); g('c_uipw').value=c.ui_password||''; g('c_hapw').value=c.ha_password||''
   g('c_disptok').value=c.display_token||''; g('c_dispview').value=c.display_view||'pilot'; g('c_disprot').value=c.display_rotate||'normal'; g('c_dispsize').value=c.display_size||'kompakt'; updateDispUrl()
-  g('g_src').value=c.gps.source; g('g_dev').value=c.gps.device||''; g('g_baud').value=c.gps.baud||9600; g('g_host').value=c.gps.host||''; g('g_port').value=c.gps.port; g('g_unit').value=c.gps.unit
-  g('g_lat').value=c.gps.lat_reg; g('g_lng').value=c.gps.lng_reg; g('g_speed').value=c.gps.speed_reg; g('g_head').value=c.gps.heading_reg; g('g_fmt').value=c.gps.format; g('g_poll').value=c.gps.poll_sec; g('g_auto').value=String(c.gps.auto_neustart!==false); g('g_automin').value=c.gps.auto_neustart_min||''; g('g_autoabst').value=c.gps.auto_neustart_abstand_min||''
+  g('g_src').value=(c.gps.source==='nmea'?'nmea':'teltonika'); g('g_dev').value=c.gps.device||''; g('g_baud').value=c.gps.baud||9600; g('g_host').value=c.gps.host||''; updateGpsFelder()
+  g('g_auto').value=String(c.gps.auto_neustart!==false); g('g_automin').value=c.gps.auto_neustart_min||''; g('g_autoabst').value=c.gps.auto_neustart_abstand_min||''
   { const sw=schalterAus(c); g('sf_an').value=String(sw.an); g('sf_kamera').value=String(sw.kamera); g('sf_kurs').value=String(sw.kurs); g('sf_ruhehafen').value=String(sw.ruheHafen); g('sf_ruhemin').value=sw.ruheMin; g('sf_dm').value=String(sw.totmann) }
   g('sf_re').value=c.sifa.realarm_sec
   g('sf_dms').value=c.sifa.deadman_sec; g('sf_pre').value=c.sifa.deadman_prewarn_sec
@@ -532,7 +524,7 @@ async function saveCfg(){
   const num=(id)=>parseInt(g(id).value||'0',10)
   const c={ kai_base_url:g('c_base').value, edge_token:g('c_token').disabled?(window.__tok||''):g('c_token').value, ship_id:num('c_ship'),
     send_position:g('c_sendpos').value==='true', standalone:g('c_standalone').value==='true', listen:':8090', ui_password:g('c_uipw').value, ha_password:g('c_hapw').value, hostname:g('c_host').value.trim(), display_token:g('c_disptok').value, display_view:g('c_dispview').value, display_rotate:g('c_disprot').value, display_size:g('c_dispsize').value, bundle_refresh_sec:300,
-    gps:{source:g('g_src').value,device:g('g_dev').value,baud:num('g_baud'),host:g('g_host').value,port:num('g_port'),unit:num('g_unit'),lat_reg:num('g_lat'),lng_reg:num('g_lng'),speed_reg:num('g_speed'),heading_reg:num('g_head'),format:g('g_fmt').value,poll_sec:num('g_poll'),auto_neustart:g('g_auto').value==='true',auto_neustart_min:num('g_automin'),auto_neustart_abstand_min:num('g_autoabst')},
+    gps:{source:g('g_src').value,host:g('g_host').value,device:g('g_dev').value,baud:num('g_baud'),auto_neustart:g('g_auto').value==='true',auto_neustart_min:num('g_automin'),auto_neustart_abstand_min:num('g_autoabst')},
     sifa:{an:g('sf_an').value==='true',deadman_on:g('sf_dm').value==='true',deadman_sec:num('sf_dms'),deadman_prewarn_sec:num('sf_pre'),kamera_alarm:g('sf_kamera').value==='true',kurs_alarm:g('sf_kurs').value==='true',realarm_sec:num('sf_re'),ruhe_hafen:g('sf_ruhehafen').value==='true',ruhe_min_kmh:parseFloat(g('sf_ruhemin').value)||0},
     gpio:{backend:g('io_be').value,horn_pin:num('io_horn'),lamp_pin:num('io_lamp'),ack_pin:num('io_ack'),ack_active_low:g('io_ackal').value==='true',sifa_key_pin:num('io_key'),active_low:g('io_al').value==='true',input_bias:g('io_inbias').value},
     camera:{enabled:g('cam_en').value==='true',snapshot_url:g('cam_url').value,stream_url:g('cam_stream').value,hold_sec:num('cam_hold')},
