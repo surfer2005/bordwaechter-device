@@ -153,8 +153,8 @@ func (a *App) gpsNeustartLoop() {
 		// ist die Router-Adresse (routerZiel: aus KAI bzw. GPS-Quelle). Nur mit USB-GPS-Maus nicht: dann hat der Router
 		// womöglich gar kein GPS, eine alte Fix-Zeit hieße dort nichts.
 		if cfg.GPS.Source != "nmea" {
-			host, port, unit := a.routerZiel()
-			if st := gpsNeustartPruefen(autoNeustartVon(cfg), host, port, unit, time.Now()); st != nil {
+			ri := a.routerGemerkt() // höchstens alle 5 Min. aus KAI, ohne Netz „Host“
+			if st := gpsNeustartPruefen(autoNeustartVon(cfg), ri.Host, ri.Port, ri.Unit, time.Now()); st != nil {
 				go a.gpsNeustartMelden(*st)
 			}
 		}

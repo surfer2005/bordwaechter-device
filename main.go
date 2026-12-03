@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.159"
+const version = "0.1.160"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -192,8 +192,11 @@ func (a *App) applyConfig(n *Config) error {
 	a.mu.Lock()
 	a.cfg = n
 	a.kai = newKaiClient(n.KaiBaseURL, n.EdgeToken)
-	a.src = buildGPS(n, a.manual) // Hinweis: GPIO-Backend-Wechsel greift erst nach Neustart
+	a.src = a.gpsQuelleBauen(n) // Hinweis: GPIO-Backend-Wechsel greift erst nach Neustart
 	a.mu.Unlock()
+	routerCacheMu.Lock()
+	routerCache = routerInfo{} // Router-Adresse/Register beim nächsten Lesen neu holen
+	routerCacheMu.Unlock()
 	a.eng.SetConfig(n, a.getKai())
 	applyHostname(n)    // Hostname beim Speichern anwenden (voll wirksam nach Neustart)
 	applySSHPassword(n) // SSH-Passwort beim Speichern anwenden
@@ -383,7 +386,7 @@ func (a *App) gpsLoop() {
 		if src != nil {
 			if p, err := src.Read(); err == nil && p.Valid {
 				a.eng.SetPosition(p)
-				if cfg.SendPosition {
+				if a.positionAnKai(cfg, src) { // automatisch (Router-GPS): nur ohne Router-Diagnose, sonst doppelt
 					if k := a.getKai(); k != nil && cfg.EdgeToken != "" {
 						// die ANGEREICHERTE Position posten (mit aus der Bewegung abgeleitetem Tempo),
 						// nicht die rohe p (die trägt bei Teltonika ohne Speed-Register 0).
@@ -430,7 +433,8 @@ func main() {
 	kai := newKaiClient(cfg.KaiBaseURL, cfg.EdgeToken)
 	gpio := buildGPIO(cfg)
 	eng := NewEngine(cfg, kai, gpio)
-	app := &App{cfg: cfg, kai: kai, gpio: gpio, manual: manual, src: buildGPS(cfg, manual), eng: eng}
+	app := &App{cfg: cfg, kai: kai, gpio: gpio, manual: manual, eng: eng}
+	app.src = app.gpsQuelleBauen(cfg) // „manual“ = automatisch das GPS des Routers (routergps.go, ab 0.1.160)
 	startRolle = cfg.Rolle
 
 	if istAnzeigerRolle(cfg.Rolle) {

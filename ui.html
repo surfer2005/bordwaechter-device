@@ -127,6 +127,7 @@ body.medienrolle .nur-bw{display:none!important}
 
   <div class="card nur-bw" id="manualCard" style="display:none">
     <h2>Manuelle Position (Test)</h2>
+    <p class="muted">Im Betrieb liest der Bordwächter das GPS des Routers automatisch. Eine hier gesetzte Position gilt nur 2 Minuten (zum Ausprobieren).</p>
     <div class="row">
       <div><label>Breite (lat)</label><input id="m_lat" value="47.655"></div>
       <div><label>Länge (lng)</label><input id="m_lng" value="9.3"></div>
@@ -189,7 +190,7 @@ body.medienrolle .nur-bw{display:none!important}
   <div class="card nur-bw">
     <h2>GPS-Quelle</h2>
     <div class="row">
-      <div><label>Quelle</label><select id="g_src"><option value="manual">manual (Test)</option><option value="nmea">USB-GPS-Maus (NMEA)</option><option value="teltonika">Teltonika (Modbus)</option></select></div>
+      <div><label>Quelle</label><select id="g_src"><option value="manual">automatisch (GPS des Routers)</option><option value="nmea">USB-GPS-Maus (NMEA)</option><option value="teltonika">Teltonika (Modbus)</option></select></div>
       <div><label>Gerät (USB-GPS-Maus)</label><input id="g_dev" placeholder="/dev/ttyACM0"></div>
       <div><label>Baud (USB-GPS-Maus)</label><input id="g_baud" type="number" placeholder="9600"></div>
       <div><label>Host</label><input id="g_host"></div>
