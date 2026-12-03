@@ -201,28 +201,32 @@ body.medienrolle .nur-bw{display:none!important}
       <div><label>Heading-Register (-1=aus)</label><input id="g_head" type="number"></div>
       <div><label>Format</label><select id="g_fmt"><option>float32</option><option>int32_1e7</option><option>int32_1e6</option></select></div>
       <div><label>Poll (s)</label><input id="g_poll" type="number"></div>
+      <div><label>Router bei GPS ohne Fix neu starten</label><select id="g_auto"><option value="true">automatisch</option><option value="false">aus</option></select></div>
+      <div><label>nach … Min. ohne Fix</label><input id="g_automin" type="number" placeholder="10"></div>
+      <div><label>frühestens wieder nach … Min.</label><input id="g_autoabst" type="number" placeholder="120"></div>
     </div>
+    <p class="muted" style="margin-top:6px">Automatischer Neustart: nur Teltonika. Liegt der GPS-Fix länger als eingestellt zurück, startet der Bordwächter den Router per Modbus neu (wie „Router neu starten (Modbus)“ in KAI). Läuft der Router noch keinen Mindestabstand (z. B. gerade von Hand neu gestartet) oder lag der letzte Versuch kürzer zurück, wartet er.</p>
     <p class="muted" style="margin-top:6px">Speed/Heading werden wie Lat/Lng im gewählten Format gelesen (float32 = 2 Register). -1 = nicht vorhanden → Tempo wird aus der Bewegung abgeleitet.</p>
   </div>
 
   <div class="card nur-bw">
     <h2>SIFA / Alarm</h2>
     <div class="row">
-      <div><label>Auslöser</label><select id="sf_combo" onchange="updateSifaFields()"><option value="either">GPS oder Kamera</option><option value="gps">nur GPS</option><option value="camera">nur Kamera (Kamera-Ereignis bzw. Erkennung)</option><option value="both">GPS und Kamera</option><option value="manuell">manuell (nur Totmann/Zeit)</option><option value="aus">aus (kein Alarm)</option></select></div>
-      <div id="f_re"><label>Wiederhol-Alarm (s)</label><input id="sf_re" type="number"></div>
-      <div id="f_dm"><label>Totmann-SIFA</label><select id="sf_dm" onchange="updateSifaFields()"><option value="false">aus</option><option value="true">an</option></select></div>
+      <div><label>SIFA (Lampe und Hupe)</label><select id="sf_an" onchange="updateSifaFields()"><option value="true">an</option><option value="false">aus</option></select></div>
+      <div id="f_dm"><label>Totmann</label><select id="sf_dm" onchange="updateSifaFields()"><option value="false">aus</option><option value="true">an</option></select></div>
       <div id="f_dms"><label>Totmann-Intervall (s)</label><input id="sf_dms" type="number"></div>
       <div id="f_pre"><label>Lampe→Hupe (s)</label><input id="sf_pre" type="number"></div>
+      <div id="f_kam"><label>Alarm bei Kamera-Erkennung</label><select id="sf_kamera" onchange="updateSifaFields()"><option value="false">aus</option><option value="true">an (Personen und Boote)</option></select></div>
+      <div id="f_kurs"><label>Alarm bei Kursabweichung</label><select id="sf_kurs" onchange="updateSifaFields()"><option value="false">aus</option><option value="true">an</option></select></div>
+      <div id="f_re"><label>Wiederhol-Alarm (s)</label><input id="sf_re" type="number"></div>
     </div>
-    <h3 style="margin:12px 0 4px;font-size:14px">Scharf erst draußen</h3>
+    <h3 style="margin:12px 0 4px;font-size:14px">Ruhe im Hafen</h3>
     <div class="row">
-      <div><label>SIFA im Hafen</label><select id="sf_hafen"><option value="false">scharf</option><option value="true">aus (ruht im Hafenkreis)</option></select></div>
-      <div><label>SIFA unter km/h aus (0 = nie)</label><input id="sf_min" type="number" step="0.5"></div>
-      <div><label>Kamera-Alarm im Hafen</label><select id="sf_camhafen"><option value="false">scharf</option><option value="true">aus (ruht im Hafenkreis)</option></select></div>
-      <div><label>Kamera-Alarm unter km/h aus (0 = nie)</label><input id="sf_cammin" type="number" step="0.5"></div>
+      <div><label>Ruhe im Hafenkreis</label><select id="sf_ruhehafen"><option value="false">nein</option><option value="true">ja</option></select></div>
+      <div><label>Ruhe unter km/h (0 = nie)</label><input id="sf_ruhemin" type="number" step="0.5"></div>
     </div>
-    <p class="muted" style="margin-top:6px">Der <b>Hafenkreis</b> kommt aus KAI (Radius je Hafen unter Landanlagen, sonst Vorgabe 300 m). Fährt das Schiff hinaus (bzw. schneller als die Mindestgeschwindigkeit), wird scharf geschaltet, beim Einlaufen ruht es wieder. <b>Ruht</b> heißt: keine Hupe, keine Lampe — das Kamerabild läuft weiter und darf rot werden, ein Kamera-Hinweis wird an KAI gemeldet. Ohne aktuelle Position bleibt alles scharf.</p>
-    <p class="muted" style="margin-top:6px"><b>Ereignis-Alarm</b> (GPS/Kamera): Lampe + Hupe gehen zusammen an; Quittieren schaltet <b>beides</b> aus. Besteht die Ursache weiter, kommt der Alarm nach <b>Wiederholung</b> Sekunden erneut — bis der Kurs wieder stimmt.<br><b>Totmann:</b> nach jedem <b>Totmann-Intervall</b> kommt zuerst die grüne <b>Lampe</b> (Frist zum Quittieren), <b>Lampe→Hupe</b> Sekunden später die <b>Hupe</b>. Quittieren schaltet beides aus und startet das Intervall neu. Auslöser „manuell": nur dieser Totmann, auch wenn „Totmann-SIFA" auf „aus" steht. Auslöser <b>„aus"</b>: alles stillgelegt — kein Ereignis-Alarm, kein Totmann (nur die Test-Knöpfe schalten die Ausgänge). Zum Einrichten/Vorführen.</p>
+    <p class="muted" style="margin-top:6px"><b>Ruhe</b> gilt für alles gemeinsam: kein Bild auf der Seekarte, kein Kamera- und kein Kurs-Alarm, kein Totmann. Die Erkennung geht trotzdem mit Bild an KAI. Der <b>Hafenkreis</b> kommt aus KAI (Geozonen). Ohne aktuelle Position bleibt alles scharf.</p>
+    <p class="muted" style="margin-top:6px"><b>Kamera-Alarm:</b> jede erkannte Person und jedes Boot, nah oder weit. Nach dem Quittieren kommt er nach <b>Wiederholung</b> Sekunden wieder, solange dasselbe Objekt noch erkannt wird; ein neues Objekt löst sofort neu aus. <b>Kurs-Alarm:</b> kommt wieder, bis das Schiff wieder auf Kurs ist. Lampe und Hupe gehen zusammen an, Quittieren am Leuchttaster schaltet beides aus.<br><b>Totmann:</b> nach jedem <b>Totmann-Intervall</b> zuerst die grüne <b>Lampe</b> (Frist zum Quittieren), <b>Lampe→Hupe</b> Sekunden später die <b>Hupe</b>; geht auch ganz ohne Kamera. <b>SIFA aus:</b> weder Lampe noch Hupe (nur die Test-Knöpfe schalten die Ausgänge).</p>
   </div>
 
   <div class="card nur-bw">
@@ -243,14 +247,12 @@ body.medienrolle .nur-bw{display:none!important}
     <h2>Kamera (Mobotix/AXIS) <span class="tag">optional</span></h2>
     <div class="row">
       <div><label>Kamera aktiv</label><select id="cam_en"><option value="false">nein</option><option value="true">ja</option></select></div>
-      <div><label>Webhook-Secret</label><input id="cam_sec"></div>
       <div><label>Snapshot-URL</label><input id="cam_url" placeholder="http://benutzer:passwort@192.168.62.156/axis-cgi/jpg/image.cgi"></div>
       <div><label>Hinweis-Dauer (s)</label><input id="cam_hold" type="number"></div>
     </div>
     <div class="row" style="margin-top:12px">
       <div style="grid-column:1 / -1"><label>Livestream-URL (MJPEG, optional – flüssiges Live-Bild)</label><input id="cam_stream" placeholder="http://benutzer:passwort@192.168.62.156/axis-cgi/mjpg/video.cgi?fps=15&amp;resolution=1280x720"></div>
     </div>
-    <p class="muted" id="cam_hint" style="margin-top:6px"></p>
     <p class="muted" style="margin-top:4px">AXIS-Snapshot (Standbild, auch für den Alarm an KAI): <code>http://benutzer:passwort@&lt;kamera-ip&gt;/axis-cgi/jpg/image.cgi</code>. AXIS-Livestream (flüssig): <code>http://benutzer:passwort@&lt;kamera-ip&gt;/axis-cgi/mjpg/video.cgi</code>. Basic oder Digest wird automatisch erkannt; in der Anzeige schaltet man mit „Live-Bild"/„Livestream" um.</p>
   </div>
 
@@ -265,7 +267,7 @@ body.medienrolle .nur-bw{display:none!important}
       <div><label>Auflösung der Erkennung</label><select id="det_res"><option value="1280x720">1280 × 720 (Vorgabe, schont Netz und Prozessor)</option><option value="1920x1080">1920 × 1080 (mehr Reichweite)</option><option value="3840x2160">3840 × 2160 / 4K (größte Reichweite, hohe Last)</option></select></div>
       <div><label>Wasserfläche: Horizont bei % von oben (0 = Vollbild)</label><input id="det_hor" type="number" min="0" max="95"></div>
       <div><label>Wasserfläche: unten ausnehmen % (Bug/Deck, 0 = nichts)</label><input id="det_unten" type="number" min="0" max="95"></div>
-      <div><label>Erkennung löst Kamera-Alarm aus</label><select id="det_alarm"><option value="aus">nein – nur an KAI melden</option><option value="person">bei Personen</option><option value="boat">bei Booten</option><option value="person,boat">bei Personen und Booten</option></select></div>
+      <div><label>Erkennung auf der Seekarte zeigen</label><select id="det_karte"><option value="true">ja (Bild bei jeder Erkennung, außer in der Ruhe)</option><option value="false">nein – nur an KAI melden</option></select></div>
     </div>
     <p class="muted" style="margin-top:6px">Erkennt Personen/Boote im Kamerastream über ein lokal laufendes Frigate (Pi 5 + AI-HAT/Hailo oder Coral) und meldet jeden Treffer mit Standbild an KAI (als Edge-Ereignis „detection"). Ist die Erkennung aus, läuft das Gerät als ganz normaler Bordwächter. Mit „löst Kamera-Alarm aus" zählt ein Treffer wie das Ereignis der Kamera selbst: Auslöser „nur Kamera", „GPS und Kamera" oder „GPS oder Kamera" und die Ruhe im Hafen gelten dann auch für die Erkennung. Mit der Wasserfläche zählt nur, was mit der Unterkante zwischen Horizont und Bug liegt — Leute an Land, auf Stegen oder an Deck lösen dann nichts aus.</p>
   </div>
@@ -320,13 +322,21 @@ async function post(u){ try{ await fetch(u,{method:'POST'}) }catch(e){} }
 async function setPos(){ await post('/api/position?lat='+g('m_lat').value+'&lng='+g('m_lng').value+'&speed_kmh='+g('m_sp').value) }
 function setField(id, active){ var e=g(id); if(!e)return; e.style.opacity=active?'':'.4'; var c=e.querySelector('input,select'); if(c) c.disabled=!active }
 function updateSifaFields(){
-  // Felder passend zum gewählten Auslöser aktiv/ausgegraut schalten.
-  var combo=g('sf_combo').value, aus=combo==='aus', manuell=combo==='manuell'
-  var dmAktiv=!aus && (manuell||g('sf_dm').value==='true')
-  setField('f_re', !aus && !manuell) // Wiederhol-Alarm nur beim Ereignis-Alarm (GPS/Kamera)
-  setField('f_dm', !aus && !manuell) // manuell → Totmann erzwungen; aus → nichts läuft
-  setField('f_dms', dmAktiv)         // Totmann-Zeiten nur wenn der Totmann läuft
-  setField('f_pre', dmAktiv)
+  // Felder passend zu den Schaltern aktiv/ausgegraut (SIFA aus → nichts läuft)
+  var an=g('sf_an').value==='true', dm=an&&g('sf_dm').value==='true'
+  setField('f_dm', an); setField('f_kam', an); setField('f_kurs', an)
+  setField('f_dms', dm); setField('f_pre', dm)
+  setField('f_re', an && (g('sf_kamera').value==='true' || g('sf_kurs').value==='true'))
+}
+// Schalter aus der Konfig — fehlen die neuen (älteres KAI), aus der früheren Auswahl abgeleitet (wie schalterVon im Gerät)
+function schalterAus(c){
+  var s=c.sifa||{}, d=c.detect||{}, tc=s.trigger_combo||''
+  var cam=tc==='camera'||tc==='both'||tc==='either'||tc===''
+  var kurs=tc==='gps'||tc==='both'||tc==='either'||tc===''
+  var b=function(v,sonst){ return v==null ? sonst : !!v }
+  return { an:b(s.an, tc!=='aus'), totmann:!!s.deadman_on || (s.an==null && tc==='manuell'), kamera:b(s.kamera_alarm, cam), kurs:b(s.kurs_alarm, kurs),
+    karte:b(d.seekarte, cam), ruheHafen:b(s.ruhe_hafen, !!s.harbor_off || !!s.camera_harbor_off),
+    ruheMin:(s.ruhe_min_kmh!=null ? s.ruhe_min_kmh : Math.max(s.min_kmh||0, s.camera_min_kmh||0)) }
 }
 async function gpioSelftest(){
   var pre=g('gpioResult'); pre.style.display='block'; pre.textContent='Teste GPIO … (Relais sollte kurz klicken)'
@@ -502,32 +512,30 @@ async function loadCfg(){
   g('c_sendpos').value=String(!!c.send_position); g('c_standalone').value=String(!!c.standalone); g('c_uipw').value=c.ui_password||''; g('c_hapw').value=c.ha_password||''
   g('c_disptok').value=c.display_token||''; g('c_dispview').value=c.display_view||'pilot'; g('c_disprot').value=c.display_rotate||'normal'; g('c_dispsize').value=c.display_size||'kompakt'; updateDispUrl()
   g('g_src').value=c.gps.source; g('g_dev').value=c.gps.device||''; g('g_baud').value=c.gps.baud||9600; g('g_host').value=c.gps.host||''; g('g_port').value=c.gps.port; g('g_unit').value=c.gps.unit
-  g('g_lat').value=c.gps.lat_reg; g('g_lng').value=c.gps.lng_reg; g('g_speed').value=c.gps.speed_reg; g('g_head').value=c.gps.heading_reg; g('g_fmt').value=c.gps.format; g('g_poll').value=c.gps.poll_sec
-  g('sf_combo').value=c.sifa.trigger_combo; g('sf_re').value=c.sifa.realarm_sec; g('sf_dm').value=String(!!c.sifa.deadman_on)
+  g('g_lat').value=c.gps.lat_reg; g('g_lng').value=c.gps.lng_reg; g('g_speed').value=c.gps.speed_reg; g('g_head').value=c.gps.heading_reg; g('g_fmt').value=c.gps.format; g('g_poll').value=c.gps.poll_sec; g('g_auto').value=String(c.gps.auto_neustart!==false); g('g_automin').value=c.gps.auto_neustart_min||''; g('g_autoabst').value=c.gps.auto_neustart_abstand_min||''
+  { const sw=schalterAus(c); g('sf_an').value=String(sw.an); g('sf_kamera').value=String(sw.kamera); g('sf_kurs').value=String(sw.kurs); g('sf_ruhehafen').value=String(sw.ruheHafen); g('sf_ruhemin').value=sw.ruheMin; g('sf_dm').value=String(sw.totmann) }
+  g('sf_re').value=c.sifa.realarm_sec
   g('sf_dms').value=c.sifa.deadman_sec; g('sf_pre').value=c.sifa.deadman_prewarn_sec
-  g('sf_hafen').value=String(!!c.sifa.harbor_off); g('sf_min').value=c.sifa.min_kmh||0
-  g('sf_camhafen').value=String(!!c.sifa.camera_harbor_off); g('sf_cammin').value=c.sifa.camera_min_kmh||0
   updateSifaFields()
   g('io_be').value=c.gpio.backend; g('io_horn').value=c.gpio.horn_pin; g('io_lamp').value=c.gpio.lamp_pin
   g('io_ack').value=c.gpio.ack_pin; g('io_key').value=c.gpio.sifa_key_pin; g('io_al').value=String(!!c.gpio.active_low); g('io_ackal').value=String(!!c.gpio.ack_active_low); g('io_inbias').value=c.gpio.input_bias||''
-  g('cam_en').value=String(!!c.camera.enabled); g('cam_sec').value=c.camera.webhook_secret||''; g('cam_url').value=c.camera.snapshot_url||''; g('cam_stream').value=c.camera.stream_url||''; g('cam_hold').value=c.camera.hold_sec
-  { const d=c.detect||{}; g('det_en').value=String(!!d.enabled); g('det_url').value=d.frigate_url||''; g('det_labels').value=d.labels||''; g('det_min').value=(d.min_score!=null?d.min_score:0.6); g('det_poll').value=(d.poll_sec||3); g('det_alarm').value=d.alarm_labels||'aus'; g('det_res').value=d.aufloesung||'1280x720'; g('det_hor').value=(d.horizont_prozent||0); g('det_unten').value=(d.unten_prozent||0) }
+  g('cam_en').value=String(!!c.camera.enabled); g('cam_url').value=c.camera.snapshot_url||''; g('cam_stream').value=c.camera.stream_url||''; g('cam_hold').value=c.camera.hold_sec
+  { const d=c.detect||{}; g('det_en').value=String(!!d.enabled); g('det_url').value=d.frigate_url||''; g('det_labels').value=d.labels||''; g('det_min').value=(d.min_score!=null?d.min_score:0.6); g('det_poll').value=(d.poll_sec||3); g('det_karte').value=String(schalterAus(c).karte); g('det_res').value=d.aufloesung||'1280x720'; g('det_hor').value=(d.horizont_prozent||0); g('det_unten').value=(d.unten_prozent||0) }
   { const i=c.info||{}; g('inf_w').value=String(i.weather!==false); g('inf_p').value=String(i.pegel!==false); g('inf_lat').value=i.lat||''; g('inf_lng').value=i.lng||''; g('inf_uuid').value=i.pegel_uuid||''; g('inf_label').value=i.pegel_label||''; g('inf_poll').value=(i.poll_sec||600) }
   const n=c.network||{}; g('n_mode').value=n.mode||'dhcp'; g('n_if').value=n.interface||'eth0'; g('n_addr').value=n.address||''; g('n_gw').value=n.gateway||''; g('n_dns').value=n.dns||''
   g('c_host').value=c.hostname||''; g('c_sshpw').value=''; g('c_vncpw').value=''
   loadNetinfo()
   g('manualCard').style.display = c.gps.source==='manual' ? 'block':'none'
-  g('cam_hint').textContent='Ereignis-Webhook (in die Kamera eintragen — Mobotix MxMessage bzw. AXIS „Benachrichtigung senden über HTTP"): '+location.origin+'/api/camera/event?secret='+(c.camera.webhook_secret||'<secret>')
 }
 async function saveCfg(){
   const num=(id)=>parseInt(g(id).value||'0',10)
   const c={ kai_base_url:g('c_base').value, edge_token:g('c_token').disabled?(window.__tok||''):g('c_token').value, ship_id:num('c_ship'),
     send_position:g('c_sendpos').value==='true', standalone:g('c_standalone').value==='true', listen:':8090', ui_password:g('c_uipw').value, ha_password:g('c_hapw').value, hostname:g('c_host').value.trim(), display_token:g('c_disptok').value, display_view:g('c_dispview').value, display_rotate:g('c_disprot').value, display_size:g('c_dispsize').value, bundle_refresh_sec:300,
-    gps:{source:g('g_src').value,device:g('g_dev').value,baud:num('g_baud'),host:g('g_host').value,port:num('g_port'),unit:num('g_unit'),lat_reg:num('g_lat'),lng_reg:num('g_lng'),speed_reg:num('g_speed'),heading_reg:num('g_head'),format:g('g_fmt').value,poll_sec:num('g_poll')},
-    sifa:{trigger_combo:g('sf_combo').value,realarm_sec:num('sf_re'),deadman_on:g('sf_dm').value==='true',deadman_sec:num('sf_dms'),deadman_prewarn_sec:num('sf_pre'),harbor_off:g('sf_hafen').value==='true',min_kmh:parseFloat(g('sf_min').value)||0,camera_harbor_off:g('sf_camhafen').value==='true',camera_min_kmh:parseFloat(g('sf_cammin').value)||0},
+    gps:{source:g('g_src').value,device:g('g_dev').value,baud:num('g_baud'),host:g('g_host').value,port:num('g_port'),unit:num('g_unit'),lat_reg:num('g_lat'),lng_reg:num('g_lng'),speed_reg:num('g_speed'),heading_reg:num('g_head'),format:g('g_fmt').value,poll_sec:num('g_poll'),auto_neustart:g('g_auto').value==='true',auto_neustart_min:num('g_automin'),auto_neustart_abstand_min:num('g_autoabst')},
+    sifa:{an:g('sf_an').value==='true',deadman_on:g('sf_dm').value==='true',deadman_sec:num('sf_dms'),deadman_prewarn_sec:num('sf_pre'),kamera_alarm:g('sf_kamera').value==='true',kurs_alarm:g('sf_kurs').value==='true',realarm_sec:num('sf_re'),ruhe_hafen:g('sf_ruhehafen').value==='true',ruhe_min_kmh:parseFloat(g('sf_ruhemin').value)||0},
     gpio:{backend:g('io_be').value,horn_pin:num('io_horn'),lamp_pin:num('io_lamp'),ack_pin:num('io_ack'),ack_active_low:g('io_ackal').value==='true',sifa_key_pin:num('io_key'),active_low:g('io_al').value==='true',input_bias:g('io_inbias').value},
-    camera:{enabled:g('cam_en').value==='true',webhook_secret:g('cam_sec').value,snapshot_url:g('cam_url').value,stream_url:g('cam_stream').value,hold_sec:num('cam_hold')},
-    detect:{enabled:g('det_en').value==='true',frigate_url:g('det_url').value,labels:g('det_labels').value,min_score:Number(g('det_min').value)||0,poll_sec:num('det_poll'),alarm_labels:g('det_alarm').value,aufloesung:g('det_res').value,horizont_prozent:num('det_hor'),unten_prozent:num('det_unten')},
+    camera:{enabled:g('cam_en').value==='true',snapshot_url:g('cam_url').value,stream_url:g('cam_stream').value,hold_sec:num('cam_hold')},
+    detect:{enabled:g('det_en').value==='true',frigate_url:g('det_url').value,labels:g('det_labels').value,min_score:Number(g('det_min').value)||0,poll_sec:num('det_poll'),seekarte:g('det_karte').value==='true',aufloesung:g('det_res').value,horizont_prozent:num('det_hor'),unten_prozent:num('det_unten')},
     info:{weather:g('inf_w').value==='true',pegel:g('inf_p').value==='true',lat:g('inf_lat').value,lng:g('inf_lng').value,pegel_uuid:g('inf_uuid').value,pegel_label:g('inf_label').value,poll_sec:num('inf_poll')},
     network:{mode:g('n_mode').value,interface:g('n_if').value,address:g('n_addr').value,gateway:g('n_gw').value,dns:g('n_dns').value} }
   if(g('c_sshpw').value.trim()!=='') c.ssh_password=g('c_sshpw').value.trim()

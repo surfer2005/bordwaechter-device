@@ -38,7 +38,7 @@ const updateBase = "https://github.com/surfer2005/bordwaechter-device/releases/l
 func reexecSoon() {
 	go func() {
 		time.Sleep(600 * time.Millisecond) // HTTP-Antwort rausflushen lassen
-		os.Exit(0)                          // systemd (Restart=always) startet mit dem neuen Binary neu
+		os.Exit(0)                         // systemd (Restart=always) startet mit dem neuen Binary neu
 	}()
 }
 
@@ -740,10 +740,10 @@ func (a *App) routes() *http.ServeMux {
 	mux.HandleFunc("/api/bord/position", a.handleBordPosition)
 	// Bildschirm/Bordmusik: Position des Bordwächters für die Abspielseite (nur vom Gerät selbst)
 	mux.HandleFunc("/api/medien/position", a.handleMedienPosition)
-	a.medienRoutes(mux) // Bedienung ohne Netz: Befehle, Stand, Bedienseite /bedienen
-	a.lichtRoutes(mux)  // Licht (DALI) ohne Netz vom Schiffsterminal
+	a.medienRoutes(mux)     // Bedienung ohne Netz: Befehle, Stand, Bedienseite /bedienen
+	a.lichtRoutes(mux)      // Licht (DALI) ohne Netz vom Schiffsterminal
 	a.lichtSeiteRoutes(mux) // Lichtseite /licht (Schalten im Bord-Netz, angemeldet an der Geräteseite)
-	a.sensorRoutes(mux) // Firmware für ESPHome-Sensoren im Bord-Netz
+	a.sensorRoutes(mux)     // Firmware für ESPHome-Sensoren im Bord-Netz
 
 	mux.HandleFunc("/api/position", a.guard(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -761,8 +761,10 @@ func (a *App) routes() *http.ServeMux {
 			http.Error(w, "forbidden", 403)
 			return
 		}
-		a.eng.CameraHazard()
-		writeJSON(w, map[string]any{"ok": true})
+		// Die eigene Bewegungsmeldung der AXIS-Kamera löst seit 0.1.158 keinen Alarm mehr aus (Peter 2026-12-03: entfällt,
+		// die Erkennung ersetzt sie; in der Produktion war sie nirgends eingerichtet). Nur noch im Protokoll.
+		logEvent("info", "Bewegungsmeldung der Kamera erhalten (löst keinen Alarm mehr aus)")
+		writeJSON(w, map[string]any{"ok": true, "alarm": false})
 	})
 
 	return mux

@@ -41,12 +41,12 @@ func frigateErreichbar(ok bool, grund string) {
 
 // Ein Ereignis, wie es Frigates /api/events liefert (nur die Felder, die wir brauchen).
 type frigateEvent struct {
-	ID        string  `json:"id"`
-	Camera    string  `json:"camera"`
-	Label     string  `json:"label"`
-	TopScore  float64 `json:"top_score"`
-	Score     float64 `json:"score"`
-	StartTime float64 `json:"start_time"`
+	ID        string   `json:"id"`
+	Camera    string   `json:"camera"`
+	Label     string   `json:"label"`
+	TopScore  float64  `json:"top_score"`
+	Score     float64  `json:"score"`
+	StartTime float64  `json:"start_time"`
 	EndTime   *float64 `json:"end_time"` // nil = Objekt ist noch im Bild
 	Zones     []string `json:"zones"`    // Zonen, die das Objekt betreten hat (Frigate)
 	// Ab Frigate 0.14 steht die Sicherheit unter data.* (top_score/score oben sind dann leer) — vorher
@@ -93,6 +93,8 @@ func (a *App) detectLoop() {
 		cfg := a.getCfg()
 		if cfg.Detect.Enabled && cfg.Detect.FrigateURL != "" {
 			a.pollFrigate(cfg, seen)
+		} else {
+			a.eng.ErkennungStand(false, false, time.Now())
 		}
 		sleepSec(cfg.Detect.PollSec, 3)
 	}
@@ -109,25 +111,32 @@ func (a *App) pollFrigate(cfg *Config, seen map[string]bool) {
 	if err != nil {
 		log.Printf("detect: Frigate nicht erreichbar: %v", err)
 		frigateErreichbar(false, err.Error())
+		a.eng.ErkennungStand(true, false, time.Now())
 		return
 	}
 	frigateErreichbar(true, "")
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		log.Printf("detect: Frigate /api/events HTTP %d", resp.StatusCode)
+		a.eng.ErkennungStand(true, false, time.Now())
 		return
 	}
 	var events []frigateEvent
 	if err := json.NewDecoder(resp.Body).Decode(&events); err != nil {
 		log.Printf("detect: Antwort unlesbar: %v", err)
+		a.eng.ErkennungStand(true, false, time.Now())
 		return
 	}
-	// Kamera-Alarm: solange ein Objekt der eingestellten Art im Bild ist, gilt es als Kamera-Hinweis
-	// (wird bei jeder Abfrage aufgefrischt, die SIFA-Logik entscheidet mit Auslöser-Stufe und Hafen-Ruhe).
+	a.eng.ErkennungStand(true, true, time.Now())
+	// Welche Objekte gerade im Bild sind (Nummer je Objekt) — die SIFA-Logik entscheidet mit den Schaltern und der Ruhe,
+	// ob daraus ein Bild auf der Seekarte bzw. ein Kamera-Alarm wird (schalter.go). Neue Schalter: jede erkannte Person
+	// und jedes Boot zählt; älteres KAI ohne die Schalter: wie bisher nur die Arten aus „alarm_labels“.
 	nurWasser := cfg.Detect.HorizontProzent > 0 || cfg.Detect.UntenProzent > 0
-	if alarmAusErkennung(events, cfg.Detect.AlarmLabels, cfg.Detect.MinScore, nurWasser) {
-		a.eng.CameraHazard()
+	arten := labels
+	if schalterVon(cfg).Alt {
+		arten = cfg.Detect.AlarmLabels
 	}
+	a.eng.Erkennungen(aktiveObjekte(events, arten, cfg.Detect.MinScore, nurWasser), time.Now())
 	// Frigate liefert neueste zuerst; chronologisch melden (älteste zuerst).
 	for i := len(events) - 1; i >= 0; i-- {
 		e := events[i]
@@ -156,7 +165,8 @@ func (a *App) pollFrigate(cfg *Config, seen map[string]bool) {
 		if k == nil || cfg.EdgeToken == "" {
 			continue
 		}
-		if err := k.PostEvent("detection", e.Label, detail, Position{}, 0, snap); err != nil {
+		// mit der Position des Schiffs beim Bild (vorher leer — Peter 03.12.: Begegnungen sollen sich später finden lassen)
+		if err := k.PostEvent("detection", e.Label, detail, a.eng.CurrentPos(), 0, snap); err != nil {
 			log.Printf("detect: melden fehlgeschlagen: %v", err)
 			delete(seen, e.ID) // beim nächsten Durchlauf erneut versuchen
 		}
@@ -187,4 +197,22 @@ func alarmAusErkennung(events []frigateEvent, alarmLabels string, minScore float
 		}
 	}
 	return false
+}
+
+// aktiveObjekte: Nummern der Objekte, die gerade im Bild sind (laufendes Frigate-Ereignis einer der Arten, Sicherheit
+// mindestens minScore, auf Wunsch nur auf der Wasserfläche). Leer oder „aus“ = keine. Rein, testbar.
+func aktiveObjekte(events []frigateEvent, artenListe string, minScore float64, nurWasser bool) []string {
+	arten := map[string]bool{}
+	for _, l := range strings.Split(artenListe, ",") {
+		if l = strings.TrimSpace(l); l != "" && l != "aus" {
+			arten[l] = true
+		}
+	}
+	var ids []string
+	for _, e := range events {
+		if e.ID != "" && e.EndTime == nil && arten[e.Label] && e.sicherheit() >= minScore && (!nurWasser || e.imWasser()) {
+			ids = append(ids, e.ID)
+		}
+	}
+	return ids
 }

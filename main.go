@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.157"
+const version = "0.1.158"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -364,11 +364,11 @@ func (a *App) heartbeatLoop() {
 				if hr.ConfigRev > cfg.KaiConfigRev && !istAnzeigerRolle(cfg.Rolle) {
 					go a.kaiSync(hr.ConfigRev, false)
 				}
-				setBordToken(hr.BordToken)  // Position fürs Bord-Netz (Bildschirme/Bordmusik)
-				a.sshAusKai(hr.SSHPassword) // SSH-Passwort aus KAI (alle Rollen)
+				setBordToken(hr.BordToken)                // Position fürs Bord-Netz (Bildschirme/Bordmusik)
+				a.sshAusKai(hr.SSHPassword)               // SSH-Passwort aus KAI (alle Rollen)
 				a.seitenPasswortAusKai(hr.SeitenPasswort) // Passwort der Geräteseite aus KAI (alle Rollen, auch Anzeigerwächter)
-				a.anzeigerRolleAusHerzschlag(hr) // Rolle Anzeigerwächter aus KAI (vor den Medien: startet ggf. neu)
-				a.medienAusHerzschlag(hr)        // Bildschirm/Bordmusik: Abspielseite + Bordwächter-Adresse
+				a.anzeigerRolleAusHerzschlag(hr)          // Rolle Anzeigerwächter aus KAI (vor den Medien: startet ggf. neu)
+				a.medienAusHerzschlag(hr)                 // Bildschirm/Bordmusik: Abspielseite + Bordwächter-Adresse
 				a.airplaySollSetzen(hr.AirplaySoll, hr.AirplayBis, hr.AirplayRef)
 			}
 		}
@@ -458,7 +458,7 @@ func main() {
 		go app.releaseCheckLoop()
 		go app.anzeigeAutomatischSpaeter() // Abspielseite am Monitor einrichten (einmalig)
 		go app.bordmusikLoop()             // Bordmusik ohne Monitor bzw. Bildschirm-Anzeige ohne Neustart
-		go app.airplayAnwenden()         // AirPlay-Empfänger an die KAI-Einstellung anpassen (meist: aus)
+		go app.airplayAnwenden()           // AirPlay-Empfänger an die KAI-Einstellung anpassen (meist: aus)
 		log.Printf("KAI-Bordgerät %s in der Rolle %s — lokale Oberfläche auf %s", version, cfg.Rolle, cfg.Listen)
 		if err := http.ListenAndServe(cfg.Listen, app.routes()); err != nil {
 			log.Fatal(err)
@@ -479,6 +479,7 @@ func main() {
 	go app.smartmeterLoop()   // Smartmeter-Bridge: Zähler per Modbus lesen (Konfig aus KAI) → an KAI pushen
 	go app.netScanLoop()      // Netz-Lebenszeichen: Scan-Ziele aus KAI, Ping+ARP, Status zurück (Asset Manager)
 	go app.routerLoop()       // Teltonika-Router-Diagnose per Modbus → KAI (Asset Manager/Monitoring)
+	go app.gpsNeustartLoop()  // Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go)
 	go app.kmLoop()           // Tageskilometer vom/auf die Platte (reboot-fest)
 	go app.releaseCheckLoop() // GitHub-Release-Tag stündlich cachen (für „neue Version"-Hinweis)
 	go app.netLoop()          // Streckennetz + Anlegestellen cachen (Standalone-/Offline-Navigation)

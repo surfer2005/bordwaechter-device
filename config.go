@@ -10,19 +10,19 @@ import (
 // Config: alle Einstellungen des Bordgeräts. Wird als JSON gespeichert und über die lokale
 // Web-Oberfläche gepflegt. Bewusst flach + mit Defaults, damit "installieren → eintragen → läuft".
 type Config struct {
-	KaiBaseURL   string `json:"kai_base_url"` // z. B. https://kai-bsb.de  (Gerät ruft <base>/api/edge/… )
-	EdgeToken    string `json:"edge_token"`   // je Gerät, aus KAI-Verwaltung
-	ReportScan   bool   `json:"report_scan"`  // Netz-Scan (Geräte-Lebenszeichen → Asset Manager): ja/nein; nutzt den Edge-Token
-	ShipID       int    `json:"ship_id"`      // optional; 0 = aus dem Bundle übernehmen
-	SendPosition bool   `json:"send_position"` // GPS direkt an KAI melden (aus, falls HA das liefert)
-	Listen       string `json:"listen"`        // lokale UI/API, z. B. ":8090"
-	UIPassword   string `json:"ui_password"`   // Schutz der lokalen Oberfläche (leer = offen im Bordnetz)
-	HAPassword   string `json:"ha_password"`   // eigenes Passwort für Home Assistant (leer = HA nutzt UIPassword)
-	Hostname     string `json:"hostname"`      // Gerätename (hostnamectl + /etc/hosts); Gerät danach als <hostname>.local erreichbar
-	SSHPassword  string `json:"ssh_password"`  // Passwort des SSH-Benutzers "pi" (leer = unverändert; kommt aus KAI)
-	VNCPassword  string `json:"vnc_password"`  // Passwort für den VNC-Fernzugriff (leer = unverändert)
-	DisplayToken string `json:"display_token"`  // Token für die Kiosk-Anzeige (/anzeige?token=…), leer = Anzeige aus
-	DisplayView  string `json:"display_view"`   // Startansicht des Geräte-Kiosks: "pilot" | "seekarte"
+	KaiBaseURL    string `json:"kai_base_url"`   // z. B. https://kai-bsb.de  (Gerät ruft <base>/api/edge/… )
+	EdgeToken     string `json:"edge_token"`     // je Gerät, aus KAI-Verwaltung
+	ReportScan    bool   `json:"report_scan"`    // Netz-Scan (Geräte-Lebenszeichen → Asset Manager): ja/nein; nutzt den Edge-Token
+	ShipID        int    `json:"ship_id"`        // optional; 0 = aus dem Bundle übernehmen
+	SendPosition  bool   `json:"send_position"`  // GPS direkt an KAI melden (aus, falls HA das liefert)
+	Listen        string `json:"listen"`         // lokale UI/API, z. B. ":8090"
+	UIPassword    string `json:"ui_password"`    // Schutz der lokalen Oberfläche (leer = offen im Bordnetz)
+	HAPassword    string `json:"ha_password"`    // eigenes Passwort für Home Assistant (leer = HA nutzt UIPassword)
+	Hostname      string `json:"hostname"`       // Gerätename (hostnamectl + /etc/hosts); Gerät danach als <hostname>.local erreichbar
+	SSHPassword   string `json:"ssh_password"`   // Passwort des SSH-Benutzers "pi" (leer = unverändert; kommt aus KAI)
+	VNCPassword   string `json:"vnc_password"`   // Passwort für den VNC-Fernzugriff (leer = unverändert)
+	DisplayToken  string `json:"display_token"`  // Token für die Kiosk-Anzeige (/anzeige?token=…), leer = Anzeige aus
+	DisplayView   string `json:"display_view"`   // Startansicht des Geräte-Kiosks: "pilot" | "seekarte"
 	DisplayRotate string `json:"display_rotate"` // Bildschirmdrehung des Monitors: "normal"|"left"|"right"|"inverted"
 	// Seekarte im Hochformat: "kompakt" (oben kleiner, mehr Karte) | "gross" (bisherige Darstellung). Gepflegt in KAI
 	// (Anzeige am Monitor), nicht am Monitor selbst (Peter 2026-11-26: „Voreinstellung … und keiner kann es verändern“).
@@ -38,13 +38,17 @@ type Config struct {
 		Baud       int    `json:"baud"`   // nur "nmea": Baudrate (Vorgabe 9600)
 		Host       string `json:"host"`
 		Port       int    `json:"port"`
-		Unit       int    `json:"unit"`        // Modbus-Unit-ID
-		LatReg     int    `json:"lat_reg"`     // Holding-Register (konfigurierbar, an echter Teltonika verifizieren)
+		Unit       int    `json:"unit"`    // Modbus-Unit-ID
+		LatReg     int    `json:"lat_reg"` // Holding-Register (konfigurierbar, an echter Teltonika verifizieren)
 		LngReg     int    `json:"lng_reg"`
 		SpeedReg   int    `json:"speed_reg"`   // -1 = nicht vorhanden
 		HeadingReg int    `json:"heading_reg"` // -1 = nicht vorhanden
 		Format     string `json:"format"`      // "float32" | "int32_1e7" | "int32_1e6"
 		PollSec    int    `json:"poll_sec"`
+		// Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go, ab 0.1.158, Peter 2026-12-03). nil = an.
+		AutoNeustart           *bool `json:"auto_neustart,omitempty"`
+		AutoNeustartMin        int   `json:"auto_neustart_min,omitempty"`         // nach … Min. ohne Fix (0 = Vorgabe 10)
+		AutoNeustartAbstandMin int   `json:"auto_neustart_abstand_min,omitempty"` // frühestens wieder nach … Min. (0 = Vorgabe 120)
 	} `json:"gps"`
 
 	SIFA struct {
@@ -60,16 +64,23 @@ type Config struct {
 		MinKmh          float64 `json:"min_kmh"`           // SIFA unter X km/h aus (0 = immer scharf)
 		CameraHarborOff bool    `json:"camera_harbor_off"` // Kamera-Alarm im Hafen aus
 		CameraMinKmh    float64 `json:"camera_min_kmh"`    // Kamera-Alarm unter X km/h aus (0 = immer scharf)
+		// Getrennte Schalter (Papier „Bordwächter: Kamera, SIFA und Seekarte“, Peter 2026-12-03, ab 0.1.158). Kommen aus KAI;
+		// fehlen sie (älteres KAI), gelten die alten Felder oben (schalterVon in schalter.go).
+		An          *bool    `json:"an,omitempty"`           // SIFA (Lampe und Hupe) an/aus
+		KameraAlarm *bool    `json:"kamera_alarm,omitempty"` // Alarm bei Kamera-Erkennung (Personen und Boote)
+		KursAlarm   *bool    `json:"kurs_alarm,omitempty"`   // Alarm bei Kursabweichung
+		RuheHafen   *bool    `json:"ruhe_hafen,omitempty"`   // Ruhe im Hafenkreis: kein Bild, kein Kamera-/Kurs-Alarm, kein Totmann
+		RuheMinKmh  *float64 `json:"ruhe_min_kmh,omitempty"` // dieselbe Ruhe unter X km/h (0 = aus)
 	} `json:"sifa"`
 
 	GPIO struct {
-		Backend    string `json:"backend"` // "sysfs" | "none"
-		HornPin    int    `json:"horn_pin"`
-		LampPin    int    `json:"lamp_pin"`
-		AckPin      int  `json:"ack_pin"`       // Quittier-Taster (Eingang), -1 = keiner
-		AckActiveLow bool `json:"ack_active_low"` // Taster schaltet gegen GND → gedrückt = LOW (statt gegen 3,3V)
-		SifaKeyPin  int  `json:"sifa_key_pin"`  // Schlüsselschalter "SIFA an" (Eingang), -1 = keiner
-		ActiveLow   bool `json:"active_low"`    // Relais schaltet bei LOW
+		Backend      string `json:"backend"` // "sysfs" | "none"
+		HornPin      int    `json:"horn_pin"`
+		LampPin      int    `json:"lamp_pin"`
+		AckPin       int    `json:"ack_pin"`        // Quittier-Taster (Eingang), -1 = keiner
+		AckActiveLow bool   `json:"ack_active_low"` // Taster schaltet gegen GND → gedrückt = LOW (statt gegen 3,3V)
+		SifaKeyPin   int    `json:"sifa_key_pin"`   // Schlüsselschalter "SIFA an" (Eingang), -1 = keiner
+		ActiveLow    bool   `json:"active_low"`     // Relais schaltet bei LOW
 		// Eingangs-Vorspannung (Bias) für Taster/Schalter. Leer = alt (sysfs, Chip-Default = Pull-Down).
 		// "pullup" = interner Pull-up übers character device (Taster gegen GND: Ruhe HIGH, gedrückt LOW).
 		// "pulldown"/"disabled" analog. Pull-up ist der richtige Wert für einen Taster gegen GND.
@@ -101,6 +112,8 @@ type Config struct {
 		// Bildhöhe von oben (darüber Himmel/Land), Unten = Prozent von unten ausnehmen (Bug/Deck). Beide 0 = Vollbild.
 		HorizontProzent int `json:"horizont_prozent"`
 		UntenProzent    int `json:"unten_prozent"`
+		// Erkennung als Bild auf der Seekarte zeigen (außer in der Ruhe) — eigener Schalter, hängt nicht an der SIFA (ab 0.1.158)
+		Seekarte *bool `json:"seekarte,omitempty"`
 	} `json:"detect"`
 
 	// AirPlay-Empfänger (nur Rolle Bildschirm/Bordmusik, aus KAI gepflegt): Bildschirm spiegelt Bild über
@@ -118,9 +131,9 @@ type Config struct {
 	// (Open-Meteo / PEGELONLINE) → identische Zahlen, ohne Eingriff ins Pilot-Bundle; läuft mit
 	// UND ohne KAI-Verbindung. Vorgabe: beides an, Bodensee/Konstanz.
 	Info struct {
-		Weather    bool   `json:"weather"`     // Wetter anzeigen
-		Pegel      bool   `json:"pegel"`       // Pegel anzeigen
-		Lat        string `json:"lat"`         // Wetter-Koordinaten (Vorgabe Bodensee/Konstanz)
+		Weather    bool   `json:"weather"` // Wetter anzeigen
+		Pegel      bool   `json:"pegel"`   // Pegel anzeigen
+		Lat        string `json:"lat"`     // Wetter-Koordinaten (Vorgabe Bodensee/Konstanz)
 		Lng        string `json:"lng"`
 		PegelUUID  string `json:"pegel_uuid"`  // PEGELONLINE-Stations-UUID (Vorgabe Konstanz)
 		PegelLabel string `json:"pegel_label"` // Anzeigename der Station
@@ -171,6 +184,11 @@ func defaultConfig() *Config {
 	c.GPS.SpeedReg, c.GPS.HeadingReg = -1, -1
 	c.GPS.Format = "float32"
 	c.GPS.PollSec = 5
+	// Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go): Vorgaben hier eintragen, damit das Gerät sie an KAI meldet
+	// (sonst stünde dort „unbekannt – steht nur im Gerät“, bis jemand sie in KAI setzt)
+	autoAn := true
+	c.GPS.AutoNeustart = &autoAn
+	c.GPS.AutoNeustartMin, c.GPS.AutoNeustartAbstandMin = 10, 120
 	c.SIFA.TriggerCombo = "either"
 	c.SIFA.ReAlarmSec = 15
 	c.SIFA.DeadmanSec = 30

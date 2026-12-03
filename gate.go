@@ -2,9 +2,9 @@ package main
 
 import "fmt"
 
-// Hafenkreis + Mindestgeschwindigkeit (Nutzervorgabe 2026-10-22): SIFA und Kamera-Alarm sollen erst
-// scharf werden, wenn das Schiff den Hafen verlassen hat bzw. schnell genug fährt — und beim Einlaufen
-// wieder ruhen. Je getrennt einstellbar. Fail-safe: ohne frische Position bleibt alles SCHARF.
+// Hafenkreis + Mindestgeschwindigkeit (Nutzervorgabe 2026-10-22): erst scharf, wenn das Schiff den Hafen verlassen hat
+// bzw. schnell genug fährt — und beim Einlaufen wieder Ruhe. Seit 2026-12-03 EINE Regel für Bild, Kamera-Alarm, Kurs und
+// Totmann (vorher je getrennt für SIFA und Kamera). Fail-safe: ohne frische Position bleibt alles SCHARF.
 
 const (
 	hafenHystereseM = 30.0 // raus erst bei Radius + 30 m (kein Flattern an der Kreisgrenze)
@@ -12,19 +12,19 @@ const (
 )
 
 type gateState struct {
-	inHafen   string // Name des Hafens, in dessen Kreis wir liegen ("" = draußen)
-	langsamS  bool   // unter SIFA-Mindestgeschwindigkeit
-	langsamK  bool   // unter Kamera-Mindestgeschwindigkeit
+	inHafen string // Name des Hafens, in dessen Kreis wir liegen ("" = draußen)
+	langsam bool   // unter der Mindestgeschwindigkeit der Ruhe
 }
 
 type gateResult struct {
-	hafen, sifaRuht, kameraRuht string
+	hafen string
+	ruhe  string // Grund der Ruhe ("" = scharf) — EINE Regel für Bild, Kamera-Alarm, Kurs und Totmann (Peter 2026-12-03)
 }
 
-func (g *gateState) update(cfg *Config, haefen []Hafen, pos Position, posFresh bool) gateResult {
+func (g *gateState) update(sw schalter, haefen []Hafen, pos Position, posFresh bool) gateResult {
 	if !posFresh {
 		// Position unbekannt → sicherheitshalber scharf (lieber ein Alarm zu viel als keiner)
-		g.inHafen, g.langsamS, g.langsamK = "", false, false
+		g.inHafen, g.langsam = "", false
 		return gateResult{}
 	}
 	// Hafenkreis mit Hysterese: drin bleiben, bis Radius + 30 m überschritten
@@ -48,13 +48,8 @@ func (g *gateState) update(cfg *Config, haefen []Hafen, pos Position, posFresh b
 			}
 		}
 	}
-	g.langsamS = langsam(g.langsamS, pos.SpeedKmh, cfg.SIFA.MinKmh)
-	g.langsamK = langsam(g.langsamK, pos.SpeedKmh, cfg.SIFA.CameraMinKmh)
-
-	r := gateResult{hafen: g.inHafen}
-	r.sifaRuht = grund(cfg.SIFA.HarborOff, g.inHafen, g.langsamS, cfg.SIFA.MinKmh)
-	r.kameraRuht = grund(cfg.SIFA.CameraHarborOff, g.inHafen, g.langsamK, cfg.SIFA.CameraMinKmh)
-	return r
+	g.langsam = langsam(g.langsam, pos.SpeedKmh, sw.RuheMinKmh)
+	return gateResult{hafen: g.inHafen, ruhe: grund(sw.RuheHafen, g.inHafen, g.langsam, sw.RuheMinKmh)}
 }
 
 func radius(h Hafen) float64 {

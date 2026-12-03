@@ -466,6 +466,11 @@ func (a *App) erkennungZustand() map[string]any {
 	pi5, modell := istPi5()
 	z := map[string]any{"phase": s.Phase, "schritt": s.Schritt, "meldung": s.Meldung, "seit": s.Seit, "am": s.Am,
 		"pi5": pi5, "modell": modell, "hailo": hailoDa(), "aktiv": cfg.Detect.Enabled, "treiber": hailoTreiberVersion()}
+	// Derselbe Hinweis wie unten links auf der Seekarte (Papier vom 03.12.): dunkel bzw. Erkennung ausgefallen
+	if a.eng != nil {
+		st := a.eng.Status()
+		z["dunkel"], z["ausgefallen"] = st.KameraDunkel, st.ErkennungAusgefallen
+	}
 	base := cfg.Detect.FrigateURL
 	if base == "" {
 		base = "http://127.0.0.1:5000"

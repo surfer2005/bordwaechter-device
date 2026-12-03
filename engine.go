@@ -11,66 +11,71 @@ import (
 )
 
 type Status struct {
-	Ship             string       `json:"ship"`
-	Reg              string       `json:"registration_number"`
-	ShipID           int          `json:"ship_id"`
-	Phase            string       `json:"phase"` // none | vor_abfahrt | unterwegs | beendet
-	From             string       `json:"from"`
-	To               string       `json:"to"`
-	Soll             string       `json:"soll"`
-	Abfahrt          string       `json:"abfahrt"`
-	WartenMin        int          `json:"warten_min"`
-	RestMin          int          `json:"rest_min"`
-	RemainKm         float64      `json:"remain_km"`
-	IstKmh           float64      `json:"ist_kmh"`
-	TodayKm          float64      `json:"today_km"` // heute gefahrene Strecke (aus GPS-Bewegung, Reset um Mitternacht)
-	SollKmh          float64      `json:"soll_kmh"`
-	Verdict          string       `json:"verdict"`          // ok | faster | slower | ankunft | angekommen | late | ausfahrt | einfahrt | none
-	Zone             string       `json:"zone"`             // ausfahrt | frei | einfahrt (nur mit Fahrprofil aus KAI)
-	ProfilQuelle     string       `json:"profil_quelle"`    // schiff | alle | "" (ohne Fahrprofil: bisherige Rechnung)
-	PrognoseText     string       `json:"prognose_text"`    // Kachel „Prognose“ — Wortlaut wie KAI, die Seiten zeigen nur an
-	PrognoseTon      string       `json:"prognose_ton"`     // ok | early | late | dim
-	BufferMin        *int         `json:"buffer_min"`       // Puffer zur Soll-Ankunft (+ früh / − spät), nil = keine Hochrechnung
-	UeberfaelligMin  int          `json:"ueberfaellig_min"` // Soll-Abfahrt vorbei, Schiff wartet am Steg: seit N min (−1 = nein)
-	DiffKmh          float64      `json:"diff_kmh"`
-	DelayMin         int          `json:"delay_min"`
-	OffCourseM       float64      `json:"off_course_m"`
-	OffLimitM        float64      `json:"off_course_limit_m"` // „Grenze" (streckenadaptiv) für die Anzeige
-	OffState         string       `json:"off_state"`          // ok | warn | alarm | unknown
-	MaxKmh           float64      `json:"max_kmh"`
-	Alarm            bool         `json:"alarm"`
-	AlarmState       string       `json:"alarm_state"` // normal | alarm | acked
-	SifaDeadman      bool         `json:"sifa_deadman_active"`
-	SifaActive       bool         `json:"sifa_active"`        // Totmann läuft in diesem Modus
-	SifaCountdownSec int          `json:"sifa_countdown_sec"` // Sekunden bis zur nächsten Aufforderung (Lampe), 0 = jetzt
-	AckLevelHigh     bool         `json:"ack_level_high"`     // aktueller Pegel des Quittier-Eingangs (Diagnose)
-	AckPressed       bool         `json:"ack_pressed"`        // interpretiert (ack_active_low beachtet)
-	Lat              float64      `json:"lat"`
-	Lng              float64      `json:"lng"`
-	Heading          float64      `json:"heading"` // Kurs über Grund (°), aus der Bewegung abgeleitet
-	FromLat          float64      `json:"from_lat"`
-	FromLng          float64      `json:"from_lng"`
-	ToLat            float64      `json:"to_lat"`
-	ToLng            float64      `json:"to_lng"`
-	RouteGeom        [][2]float64 `json:"route_geom"`         // [lon,lat] des aktuellen Legs (für die Karte)
-	RouteGeomReverse [][2]float64 `json:"route_geom_reverse"` // Gegenrichtung (blasse Linie)
-	PosAgeSec        int          `json:"pos_age_sec"`
-	PosValid         bool         `json:"pos_valid"`
-	CameraHazard     bool         `json:"camera_hazard"`
-	ImHafen          string       `json:"im_hafen"`          // Name des Hafens, in dessen Kreis das Schiff liegt ("" = draußen)
-	SifaRuht         string       `json:"sifa_ruht"`         // Grund, warum SIFA stumm ist ("" = scharf)
-	KameraRuht       string       `json:"kamera_ruht"`       // Grund, warum der Kamera-Alarm stumm ist ("" = scharf)
-	CamConfigured    bool         `json:"cam_configured"`    // Snapshot-URL hinterlegt → Live-Bild möglich
-	StreamConfigured bool         `json:"stream_configured"` // Livestream-URL (MJPEG) hinterlegt → flüssiger Stream möglich
-	HatBordbuch      bool         `json:"hat_bordbuch"`
-	BundleAgeSec     int          `json:"bundle_age_sec"`
-	Hint             string       `json:"hint"`
-	NextLogbookHint  bool         `json:"next_logbook_hint"` // am Ziel + kein weiteres Leg → Bordbuch für nächste Fahrt
-	Nachlauf         bool         `json:"nachlauf"`          // Soll-Ankunft vorbei, Schiff noch nicht angekommen → diese Fahrt bleibt (ab 0.1.152)
-	Horn             bool         `json:"horn"`
-	Lamp             bool         `json:"lamp"`
-	Version          string       `json:"version"`
-	UpdatedAt        string       `json:"updated_at"`
+	Ship                 string       `json:"ship"`
+	Reg                  string       `json:"registration_number"`
+	ShipID               int          `json:"ship_id"`
+	Phase                string       `json:"phase"` // none | vor_abfahrt | unterwegs | beendet
+	From                 string       `json:"from"`
+	To                   string       `json:"to"`
+	Soll                 string       `json:"soll"`
+	Abfahrt              string       `json:"abfahrt"`
+	WartenMin            int          `json:"warten_min"`
+	RestMin              int          `json:"rest_min"`
+	RemainKm             float64      `json:"remain_km"`
+	IstKmh               float64      `json:"ist_kmh"`
+	TodayKm              float64      `json:"today_km"` // heute gefahrene Strecke (aus GPS-Bewegung, Reset um Mitternacht)
+	SollKmh              float64      `json:"soll_kmh"`
+	Verdict              string       `json:"verdict"`          // ok | faster | slower | ankunft | angekommen | late | ausfahrt | einfahrt | none
+	Zone                 string       `json:"zone"`             // ausfahrt | frei | einfahrt (nur mit Fahrprofil aus KAI)
+	ProfilQuelle         string       `json:"profil_quelle"`    // schiff | alle | "" (ohne Fahrprofil: bisherige Rechnung)
+	PrognoseText         string       `json:"prognose_text"`    // Kachel „Prognose“ — Wortlaut wie KAI, die Seiten zeigen nur an
+	PrognoseTon          string       `json:"prognose_ton"`     // ok | early | late | dim
+	BufferMin            *int         `json:"buffer_min"`       // Puffer zur Soll-Ankunft (+ früh / − spät), nil = keine Hochrechnung
+	RestzeitMin          *int         `json:"restzeit_min"`     // Fahrzeit bis zum Ziel nach Fahrprofil (Ist-Ankunft = jetzt + Restzeit), nil = keine Hochrechnung
+	UeberfaelligMin      int          `json:"ueberfaellig_min"` // Soll-Abfahrt vorbei, Schiff wartet am Steg: seit N min (−1 = nein)
+	DiffKmh              float64      `json:"diff_kmh"`
+	DelayMin             int          `json:"delay_min"`
+	OffCourseM           float64      `json:"off_course_m"`
+	OffLimitM            float64      `json:"off_course_limit_m"` // „Grenze" (streckenadaptiv) für die Anzeige
+	OffState             string       `json:"off_state"`          // ok | warn | alarm | unknown
+	MaxKmh               float64      `json:"max_kmh"`
+	Alarm                bool         `json:"alarm"`
+	AlarmState           string       `json:"alarm_state"` // normal | alarm | acked
+	SifaDeadman          bool         `json:"sifa_deadman_active"`
+	SifaActive           bool         `json:"sifa_active"`        // Totmann läuft in diesem Modus
+	SifaCountdownSec     int          `json:"sifa_countdown_sec"` // Sekunden bis zur nächsten Aufforderung (Lampe), 0 = jetzt
+	AckLevelHigh         bool         `json:"ack_level_high"`     // aktueller Pegel des Quittier-Eingangs (Diagnose)
+	AckPressed           bool         `json:"ack_pressed"`        // interpretiert (ack_active_low beachtet)
+	Lat                  float64      `json:"lat"`
+	Lng                  float64      `json:"lng"`
+	Heading              float64      `json:"heading"` // Kurs über Grund (°), aus der Bewegung abgeleitet
+	FromLat              float64      `json:"from_lat"`
+	FromLng              float64      `json:"from_lng"`
+	ToLat                float64      `json:"to_lat"`
+	ToLng                float64      `json:"to_lng"`
+	RouteGeom            [][2]float64 `json:"route_geom"`         // [lon,lat] des aktuellen Legs (für die Karte)
+	RouteGeomReverse     [][2]float64 `json:"route_geom_reverse"` // Gegenrichtung (blasse Linie)
+	PosAgeSec            int          `json:"pos_age_sec"`
+	PosValid             bool         `json:"pos_valid"`
+	CameraHazard         bool         `json:"camera_hazard"`         // Bild auf der Seekarte zeigen (Erkennung + Anzeige an + keine Ruhe)
+	KameraErkannt        bool         `json:"kamera_erkannt"`        // gerade eine Person/ein Boot im Bild (auch in der Ruhe)
+	KameraDunkel         bool         `json:"kamera_dunkel"`         // zwischen Sonnenuntergang und -aufgang an der Position: Erkennung eingeschränkt
+	ErkennungAusgefallen bool         `json:"erkennung_ausgefallen"` // Erkennung an, aber seit über 2 Min. keine Antwort von Frigate
+	Ruhe                 string       `json:"ruhe"`                  // Grund der Ruhe ("" = scharf)
+	ImHafen              string       `json:"im_hafen"`              // Name des Hafens, in dessen Kreis das Schiff liegt ("" = draußen)
+	SifaRuht             string       `json:"sifa_ruht"`             // Grund, warum SIFA stumm ist ("" = scharf)
+	KameraRuht           string       `json:"kamera_ruht"`           // Grund, warum der Kamera-Alarm stumm ist ("" = scharf)
+	CamConfigured        bool         `json:"cam_configured"`        // Snapshot-URL hinterlegt → Live-Bild möglich
+	StreamConfigured     bool         `json:"stream_configured"`     // Livestream-URL (MJPEG) hinterlegt → flüssiger Stream möglich
+	HatBordbuch          bool         `json:"hat_bordbuch"`
+	BundleAgeSec         int          `json:"bundle_age_sec"`
+	Hint                 string       `json:"hint"`
+	NextLogbookHint      bool         `json:"next_logbook_hint"` // am Ziel + kein weiteres Leg → Bordbuch für nächste Fahrt
+	Nachlauf             bool         `json:"nachlauf"`          // Soll-Ankunft vorbei, Schiff noch nicht angekommen → diese Fahrt bleibt (ab 0.1.152)
+	Horn                 bool         `json:"horn"`
+	Lamp                 bool         `json:"lamp"`
+	Version              string       `json:"version"`
+	UpdatedAt            string       `json:"updated_at"`
 }
 
 type Engine struct {
@@ -97,6 +102,10 @@ type Engine struct {
 	ackBlinkUntil  time.Time // kurze Lampen-Bestätigung bei vorbeugendem Quittieren
 	// Kamera
 	camHazardUntil time.Time
+	camObjekte     map[string]time.Time // Frigate-Nummern der gerade erkannten Objekte (zuletzt gesehen)
+	camNeu         bool                 // seit dem letzten Takt kam ein NEUES Objekt dazu → Alarm auch nach dem Quittieren sofort
+	erkennungOK    time.Time            // zuletzt erfolgreich bei der Erkennung (Frigate) nachgefragt
+	erkennungAn    bool                 // Erkennung eingeschaltet (sonst kein Hinweis „ausgefallen“)
 	prevAck        bool
 	// SIFA-Protokoll für KAI (2026-10-24): Hupe/Lampe/Quittierung sind kurze Signale, die eine Momentaufnahme
 	// alle 10 s fast nie trifft — deshalb „zuletzt“ + Anzahl heute. Testschalter und die kurze
@@ -293,6 +302,46 @@ func (e *Engine) CameraHazard() {
 	}
 	e.camHazardUntil = time.Now().Add(time.Duration(hold) * time.Second)
 	e.mu.Unlock()
+}
+
+// Erkennungen: die Erkennung meldet bei jeder Abfrage die Nummern der Objekte, die gerade im Bild sind (Personen und Boote,
+// Mindestsicherheit, Wasserfläche). Solange eins da ist, gilt die Kamera als „erkannt“ (Haltezeit überbrückt Lücken).
+// Eine NEUE Nummer heißt neues Objekt → der Kamera-Alarm kommt sofort, auch wenn der vorige quittiert ist (Peter 03.12.:
+// „ein neues Schiff … muss natürlich dann dementsprechend eine neue Alarmierung auslösen“).
+func (e *Engine) Erkennungen(ids []string, now time.Time) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	hold := e.cfg.Camera.HoldSec
+	if hold <= 0 {
+		hold = 20
+	}
+	if e.camObjekte == nil {
+		e.camObjekte = map[string]time.Time{}
+	}
+	for id, zuletzt := range e.camObjekte {
+		if now.Sub(zuletzt) > time.Duration(hold)*time.Second {
+			delete(e.camObjekte, id)
+		}
+	}
+	for _, id := range ids {
+		if _, da := e.camObjekte[id]; !da {
+			e.camNeu = true
+		}
+		e.camObjekte[id] = now
+	}
+	if len(ids) > 0 {
+		e.camHazardUntil = now.Add(time.Duration(hold) * time.Second)
+	}
+}
+
+// ErkennungStand: die Erkennung meldet, ob die Abfrage geklappt hat (für „Kamera-Erkennung ausgefallen“ auf der Seekarte).
+func (e *Engine) ErkennungStand(an, ok bool, now time.Time) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.erkennungAn = an
+	if ok {
+		e.erkennungOK = now
+	}
 }
 
 // Ack: quittiert einen laufenden Ereignis-Alarm UND bestätigt Anwesenheit (Totmann).
@@ -723,6 +772,11 @@ func computeAdvisory(b *Bundle, pos Position, now time.Time, tolDefault float64)
 			v := int(jsRound(bew.BufferMin))
 			st.BufferMin = &v
 		}
+		// Ist-Ankunft auf der Seekarte (Papier „Bordwächter: Kamera, SIFA und Seekarte“, ab 0.1.158): dieselbe Hochrechnung wie die Prognose
+		if bew.RestzeitOK {
+			v := int(jsRound(bew.RestzeitMin))
+			st.RestzeitMin = &v
+		}
 		ueberOK := st.UeberfaelligMin >= 0
 		st.PrognoseText, st.PrognoseTon = prognoseAnzeige(bew.Verdict, bew.BufferMin, bew.BufferOK, nowMin-float64(best.dep), ueberOK)
 	}
@@ -758,48 +812,39 @@ func (e *Engine) Tick(now time.Time) {
 	if !e.bundleAt.IsZero() {
 		st.BundleAgeSec = int(now.Sub(e.bundleAt).Seconds())
 	}
-	// Kamera-Hinweis gilt nur als aktiv, wenn die Kamera auch zum Auslöser gehört (camera/beide/either).
-	// In „manuell"/„gps"/„aus" ist die Kamera kein Auslöser → kein Auto-Umschalten aufs Bild, Tacho bleibt
-	// (das „Live-Bild"/„Livestream"-Knopf bleibt davon unberührt, das ist Nutzer-gesteuert).
-	tc := cfg.SIFA.TriggerCombo
-	camUsed := tc == "camera" || tc == "both" || tc == "either" || tc == ""
-	camHazard := camUsed && now.Before(e.camHazardUntil)
-	st.CameraHazard = camHazard
+	// Erkennung, Anzeige und SIFA getrennt (Papier „Bordwächter: Kamera, SIFA und Seekarte“, Peter 2026-12-03, schalter.go).
+	sw := schalterVon(cfg)
+	camErkannt := now.Before(e.camHazardUntil)
+	st.KameraErkannt = camErkannt
 	st.CamConfigured = cfg.Camera.SnapshotURL != ""
 	st.StreamConfigured = cfg.Camera.StreamURL != ""
 
-	// Scharf erst draußen: Hafenkreis + Mindestgeschwindigkeit, getrennt für SIFA und Kamera.
+	// Ruhe: Hafenkreis + Mindestgeschwindigkeit — EINE Regel für Bild, Kamera-Alarm, Kurs und Totmann.
 	posFresh := pos.Valid && now.Sub(pos.TS) <= time.Duration(posStaleSec(b))*time.Second
 	var haefen []Hafen
 	if b != nil {
 		haefen = b.Haefen
 	}
-	g := e.gate.update(cfg, haefen, pos, posFresh)
-	st.ImHafen, st.SifaRuht, st.KameraRuht = g.hafen, g.sifaRuht, g.kameraRuht
-	camRising := camHazard && !e.prevCamHazard
-	e.prevCamHazard = camHazard
-	camSilentEvent := camRising && g.kameraRuht != ""
-	if g.kameraRuht != "" {
-		camHazard = false // Bild + rote Anzeige bleiben (st.CameraHazard), aber kein Alarm-Auslöser
+	g := e.gate.update(sw, haefen, pos, posFresh)
+	st.ImHafen, st.Ruhe = g.hafen, g.ruhe
+	st.SifaRuht, st.KameraRuht = g.ruhe, g.ruhe // ältere Anzeigen lesen diese beiden Felder
+
+	// Bild auf der Seekarte: eigener Schalter, außer in der Ruhe — hängt nicht mehr an der SIFA.
+	st.CameraHazard = camErkannt && sw.Anzeige && g.ruhe == ""
+	// Dunkelheit / Ausfall der Erkennung (Hinweis unten links auf der Seekarte und in KAI)
+	if e.erkennungAn {
+		st.ErkennungAusgefallen = e.erkennungOK.IsZero() && now.Sub(detectStart) > 3*time.Minute || !e.erkennungOK.IsZero() && now.Sub(e.erkennungOK) > 2*time.Minute
+		if posFresh && !st.ErkennungAusgefallen {
+			st.KameraDunkel = istDunkel(now, pos.Lat, pos.Lng)
+		}
 	}
 
-	// Ursache (Fusion je nach Kombi)
-	offAlarm := st.OffState == "alarm" && g.sifaRuht == ""
-	var cause bool
-	switch cfg.SIFA.TriggerCombo {
-	case "gps":
-		cause = offAlarm
-	case "camera":
-		cause = camHazard
-	case "both":
-		cause = offAlarm && camHazard
-	case "manuell":
-		cause = false // kein automatischer Auslöser — nur die Totmann-/Zeit-Aufforderung (s. u.)
-	case "aus":
-		cause = false // alles stillgelegt (konfigurierbar, aber kein Alarm — z. B. für Präsentationen)
-	default: // either
-		cause = offAlarm || camHazard
-	}
+	scharf := sw.SifaAn && g.ruhe == ""
+	camHazard := scharf && sw.KameraAlarm && camErkannt
+	offAlarm := scharf && sw.KursAlarm && st.OffState == "alarm"
+	cause := camHazard || offAlarm
+	neuesObjekt := camHazard && e.camNeu
+	e.camNeu = false
 
 	reAlarm := cfg.SIFA.ReAlarmSec
 	if reAlarm <= 0 {
@@ -812,8 +857,11 @@ func (e *Engine) Tick(now time.Time) {
 			e.alarmState = "alarm"
 			eventRising = true
 		case "acked":
-			if now.Sub(e.lastAck) >= time.Duration(reAlarm)*time.Second {
-				e.alarmState = "alarm" // Wiederholung, bis geklärt
+			if neuesObjekt {
+				e.alarmState = "alarm" // neues Objekt → sofort, nicht erst nach der Wiederholungszeit
+				eventRising = true
+			} else if now.Sub(e.lastAck) >= time.Duration(reAlarm)*time.Second {
+				e.alarmState = "alarm" // Wiederholung, solange dasselbe Objekt erkannt bzw. das Schiff neben dem Kurs ist
 			}
 		}
 	} else if e.alarmState != "normal" {
@@ -827,9 +875,9 @@ func (e *Engine) Tick(now time.Time) {
 
 	// Totmann-SIFA (auch erzwungen im Auslöser-Modus "manuell" — dann IST der Totmann die SIFA)
 	deadmanHorn, deadmanLamp := false, false
-	if g.sifaRuht != "" {
+	if g.ruhe != "" || !sw.SifaAn {
 		e.lastDeadmanAck = now // ruht → beim Scharfwerden beginnt das Intervall frisch (nicht sofort Hupe)
-	} else if cfg.SIFA.TriggerCombo != "aus" && (cfg.SIFA.DeadmanOn || cfg.SIFA.TriggerCombo == "manuell") {
+	} else if sw.Totmann {
 		sec := cfg.SIFA.DeadmanSec
 		if sec <= 0 {
 			sec = 30
@@ -916,17 +964,6 @@ func (e *Engine) Tick(now time.Time) {
 					log.Printf("edge-event (alarm): %v", err)
 				}
 			}(pos, st.OffCourseM, reasonDetail, snap)
-		} else if camSilentEvent {
-			// Kamera-Hinweis, während der Alarm ruht: nur protokollieren (Nutzervorgabe „Ereignis an KAI").
-			snap := ""
-			if cfg.Camera.Enabled && cfg.Camera.SnapshotURL != "" {
-				snap = fetchSnapshotB64(snapURL)
-			}
-			go func(p Position, d, sn string) {
-				if err := kai.PostEvent("kamera", "hinweis", d, p, 0, sn); err != nil {
-					log.Printf("edge-event (kamera): %v", err)
-				}
-			}(pos, "Kamera-Hinweis ohne Alarm ("+st.KameraRuht+")", snap)
 		} else if eventCleared {
 			go func(p Position) {
 				if err := kai.PostEvent("status", "ok", "Kurs wieder geklärt", p, 0, ""); err != nil {

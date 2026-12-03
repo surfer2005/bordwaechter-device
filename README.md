@@ -48,9 +48,14 @@ HACS-Integration nutzt dasselbe Passwort.
 
 ## SIFA / Alarm-Logik
 
-- **Ereignis-SIFA:** Auslöser = Kursabweichung > Grenze **und/oder** Kamera-Hinweis (Kombi
-  einstellbar). Alarm (Hupe/Lampe) → **Quittieren** (Taster) → solange die Ursache besteht,
-  **alle _N_ s erneut** Alarm, bis sauber geklärt.
+- **Ab 0.1.158 getrennte Schalter** (Papier „Bordwächter: Kamera, SIFA und Seekarte“, Peter 2026-12-03; `schalter.go`):
+  `sifa.an` (Lampe und Hupe), `deadman_on` (Totmann), `sifa.kamera_alarm` (Alarm bei Kamera-Erkennung), `sifa.kurs_alarm`
+  (Alarm bei Kursabweichung), dazu EINE Ruhe für Bild, Kamera-Alarm, Kurs-Alarm und Totmann: `sifa.ruhe_hafen` (im Hafenkreis),
+  `sifa.ruhe_min_kmh` (unter X km/h). Fehlen die neuen Felder (älteres KAI), gelten `trigger_combo`, `harbor_off`, `min_kmh`,
+  `camera_harbor_off`, `camera_min_kmh` wie bisher. Ob eine Erkennung als Bild auf der Seekarte erscheint, ist `detect.seekarte`
+  (unabhängig von der SIFA).
+- **Ereignis-SIFA:** Alarm (Hupe/Lampe) → **Quittieren** (Taster) → solange die Ursache besteht, **alle _N_ s erneut** Alarm,
+  bis sauber geklärt; ein NEUES Objekt (andere Objektnummer aus Frigate) sofort.
 - **Totmann-SIFA (optional):** Anwesenheit muss alle _N_ s bestätigt werden (Vorwarnung → Hupe).
 - Ausgänge aus dem Pi (potenzialfreie Relais empfohlen): Hupe, Lampe. Eingang: Quittier-Taster.
 
@@ -102,6 +107,12 @@ Gerät-seitig editierbar in der **lokalen Oberfläche** (`http://<pi>:8090`, Zah
   `format` — `float32` (Vorgabe) / `int32_1e7` / `int32_1e6`.
 - **USB-GPS-Maus** (`nmea`): `device` (`/dev/ttyACM0`) / `baud` (`9600`) — s. eigener Abschnitt unten.
 - `poll_sec` (`5`) — Abfrageintervall. Ohne Speed-Register wird die Geschwindigkeit aus der Bewegung abgeleitet.
+- `auto_neustart` (an) / `auto_neustart_min` (`10`) / `auto_neustart_abstand_min` (`120`) — ab 0.1.158 (`gpsneustart.go`, Peter
+  2026-12-03: „er sollte es automatisch machen“): liegt der GPS-Fix des Teltonika (Register 147 gegen Router-Uhr 378) länger als
+  `auto_neustart_min` zurück, schreibt der Bordwächter Register 206 = 1 (Neustart) und meldet das an KAI
+  (`POST /api/edge/router-auto-neustart`). Nicht, solange der Router (Register 1) noch keinen Mindestabstand läuft oder der eigene
+  letzte Versuch (`gps-neustart.json`) kürzer zurückliegt — kein doppelter Neustart bei zwei Bordwächtern am selben Router, keine
+  Schleife bei defekter Antenne.
 
 ## GPS per USB-Maus (günstige Alternative für kleine Boote)
 

@@ -31,6 +31,17 @@
  .ampel.a-ok{color:var(--green);background:rgba(63,194,140,.12)}.ampel.a-ok .lamp{background:var(--green)}
  .ampel.a-warn{color:var(--amber);background:rgba(240,169,60,.14)}.ampel.a-warn .lamp{background:var(--amber)}
  .ampel.a-alarm{color:var(--red);background:rgba(232,97,78,.16);animation:blink 1s steps(2,start) infinite}.ampel.a-alarm .lamp{background:var(--red)}
+ /* Kleine Ansicht (Papier „Bordwächter: Kamera, SIFA und Seekarte“, Peter 2026-12-03, ab 0.1.158): Pfeil rechts in der Zeile
+    „Auf Kurs“ klappt Tacho und Fakten zu einem Streifen ein; die Wahl bleibt bis zur nächsten Änderung (sessionStorage — nach einem
+    Neustart des Geräts wieder groß). Bei Alarm (Kamera, Kursabweichung, Totmann) die volle Ansicht, danach zurück auf klein. */
+ .ansichtbtn{margin-left:10px;padding:2px 10px!important;font-size:15px!important;line-height:1.2;min-height:0!important}
+ .streifen{display:none;gap:12px;align-items:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;font-size:14px!important}
+ .streifen small{opacity:.6;font-size:11px}
+ .streifen .sw-hin{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:17px;border:1.5px solid currentColor}
+ .streifen .sw-ist{font-size:17px}
+ html.klein .streifen{display:flex}
+ html.klein .advice,html.klein .facts{display:none!important}
+ html.klein main{grid-template-columns:1fr!important;grid-template-rows:1fr!important;grid-template-areas:'map'!important}
  @keyframes blink{50%{opacity:.5}}
  /* Seekarte-first: oben kompakter Pilot (Tacho links, Infos rechts), darunter die große Karte. */
  main{flex:1;display:grid;grid-template-columns:1.2fr .8fr;grid-template-rows:auto 1fr;grid-template-areas:'advice facts' 'map map';gap:12px;min-height:0}
@@ -55,7 +66,7 @@
  .advice.s-ok{background:linear-gradient(180deg,rgba(63,194,140,.15),transparent 55%)}
  .gauge{width:340px;max-width:82vw;position:relative}.gauge svg{display:block;width:100%;height:auto;overflow:visible}
  #arcBg{stroke:var(--arc)}#ticks line{stroke:var(--tick)}#needle line{stroke:var(--ink)}#needle circle{fill:var(--ink)}#tgtMark{stroke:var(--ink)}
- .gauge .big{position:absolute;inset:0;top:15%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+ .gauge .big{position:absolute;inset:0;top:-15%;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
  .gauge .big .val{font-family:var(--mono);font-weight:700;font-size:3.3rem;line-height:1}.gauge .big .u{color:var(--muted);letter-spacing:.16em;font-size:.72rem;margin-top:8px}
  .todaykm{text-align:center;color:var(--muted);font-size:.95rem;margin:2px 0 4px}.todaykm b{font-family:var(--mono);color:var(--fg);font-weight:700}
  .sifabox{text-align:center;font-size:.95rem;margin:4px auto 6px;padding:5px 12px;border-radius:8px}
@@ -96,6 +107,9 @@
     liegen, da Leaflets .leaflet-map-pane selbst z-index:400 hat. */
  .courseov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:401}
  .ecdisbadge{position:absolute;right:10px;top:10px;z-index:450;background:#0e2a26cc;color:#dfeee9;font:700 10px var(--mono);letter-spacing:.08em;border-radius:6px;padding:4px 9px;pointer-events:none}
+ /* Kamera-Hinweis unten links (Dunkelheit / Ausfall der Erkennung), gleiche Machart wie „SEEKARTE · OpenSeaMap“ oben rechts */
+ .ecdisbadge.kamhinweis{right:auto;top:auto;left:10px;bottom:10px;color:#ffd98a}
+ .ecdisbadge.kamhinweis.aus{color:#ffb3a8}
  .switchbtn{text-decoration:none;display:inline-flex;align-items:center;font-size:.95rem}
  .harbortip{background:#0e2a26e6!important;color:#ffd98a!important;border:0!important;font:700 12px var(--mono);box-shadow:none!important;padding:2px 8px;border-radius:5px}
  .harbortip::before{display:none!important}
@@ -218,12 +232,13 @@
     <div class="useg" id="segp" style="display:none"><svg class="uic" viewBox="0 0 24 24" fill="none" stroke="#4FA7D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0"/><path d="M3 14c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0"/><path d="M3 20c2 1.6 4 1.6 6 0s4-1.6 6 0 4 1.6 6 0"/></svg><b id="p_cm">—</b><span class="utrend" id="p_trend"></span><svg class="uspark" id="p_spark" viewBox="0 0 88 26" preserveAspectRatio="none"></svg><span class="umu" id="p_sub"></span></div>
   </div>
 
-  <div id="ampel" class="ampel" style="display:none"><span class="lamp"></span><b id="ampelw">—</b><span class="ab" id="ampelab"></span></div>
+  <div id="ampel" class="ampel" style="display:none"><span class="lamp"></span><b id="ampelw">—</b><span class="ab" id="ampelab"></span><button class="themebtn ansichtbtn" id="ansichtbtn" title="Kleine Ansicht">▴</button></div>
+  <div id="streifen" class="ampel streifen"></div>
 
   <main id="main">
     <section class="card advice" id="advice">
       <div class="gauge" id="gaugebox">
-        <svg viewBox="0 0 220 150" aria-hidden="true">
+        <svg viewBox="0 22 220 150" aria-hidden="true">
           <path id="arcBg" fill="none" stroke-width="16" stroke-linecap="round"></path>
           <path id="arcFill" fill="none" stroke="#54BC9F" stroke-width="16" stroke-linecap="round"></path>
           <g id="ticks"></g>
@@ -249,9 +264,10 @@
       <section class="card facts">
         <div class="fact sp"><div class="k">Nächster Halt</div><div class="v" id="nextStop" style="font-size:1.3rem;font-family:inherit">—</div></div>
         <div class="fact"><div class="k">Soll-Ankunft</div><div class="v" id="soll">—:—</div></div>
+        <div class="fact"><div class="k">Ist-Ankunft</div><div class="v" id="istAnk">—</div></div>
         <div class="fact"><div class="k">Reststrecke</div><div class="v" id="restKm">— <small>km</small></div></div>
         <div class="fact"><div class="k">Restzeit</div><div class="v" id="restMin">— <small>min</small></div></div>
-        <div class="fact"><div class="k">Prognose</div><div class="v" id="buffer">—</div></div>
+        <div class="fact sp"><div class="k">Prognose</div><div class="v" id="buffer">—</div></div>
       </section>
       <section class="card map" id="mapcard"><h3>Seekarte</h3>
         <div class="mapwrap" id="mapwrap">
@@ -259,6 +275,7 @@
           <svg class="courseov" id="courseov" preserveAspectRatio="none"></svg>
           <div class="xhair"><svg viewBox="0 0 240 240"><circle class="xh-ring" cx="120" cy="120" r="56"/><circle class="xh-ring xh-faint" cx="120" cy="120" r="104"/><line class="xh-line" x1="16" y1="120" x2="224" y2="120"/><line class="xh-line" x1="120" y1="16" x2="120" y2="224"/></svg></div>
           <div class="ecdisbadge">SEEKARTE · OpenSeaMap</div>
+          <div class="ecdisbadge kamhinweis" id="kamhinweis" style="display:none"></div>
         </div>
       </section>
     </div>
@@ -384,7 +401,11 @@ function render(s){
   $('nextStop').textContent=(s.from&&s.to)?(s.from+' → '+s.to):(s.to||'—')
   $('soll').textContent=s.soll||'—:—'
   $('restKm').innerHTML=(s.remain_km>0?fmt1(s.remain_km):'—')+' <small>km</small>'
-  $('restMin').innerHTML=(s.rest_min>=0?s.rest_min:'—')+' <small>min</small>'
+  // Restzeit = Fahrzeit bis zum Ziel nach Fahrprofil (restzeit_min, dieselbe Hochrechnung wie die Prognose), Ist-Ankunft = jetzt +
+  // Restzeit (Papier „Bordwächter: Kamera, SIFA und Seekarte“, ab 0.1.158). Ohne Hochrechnung (z. B. ohne Position) „—“.
+  var rz=(s.restzeit_min!=null&&s.restzeit_min>=0)?s.restzeit_min:null
+  $('restMin').innerHTML=(rz!=null?rz:'—')+' <small>min</small>'
+  $('istAnk').textContent=(rz!=null?etaStr(rz):'—')
   // Prognose: rechnet das Gerät (engine.go, ab 0.1.151 mit Fahrprofil und ohne Hochrechnung am wartenden Steg) — hier
   // nur anzeigen. Wortlaut wie in KAI (fahrprofil.js prognoseAnzeige).
   var bf=$('buffer');bf.className='v'
@@ -447,7 +468,44 @@ function render(s){
     if(mode!==camMode){ camMode=mode; var ce=$('camerr'); if(ce)ce.style.display='none'; $('camimg').src = (mode==='stream'?streamUrl():snapUrl()) }
   } else { cam.style.display='none'; camMode=''; camBig=false; camScale=1; camTX=0; camTY=0; var ci=$('camimg'); if(ci){ci.style.transform='';ci.style.transformOrigin=''} cam.className='camwrap' }
 
+  // Kamera-Hinweis unten links: Ausfall der Erkennung vor Dunkelheit
+  var kh=$('kamhinweis')
+  if(s.erkennung_ausgefallen){kh.textContent='Kamera-Erkennung ausgefallen';kh.className='ecdisbadge kamhinweis aus';kh.style.display=''}
+  else if(s.kamera_dunkel){kh.textContent='Kamera · Erkennung eingeschränkt (dunkel)';kh.className='ecdisbadge kamhinweis';kh.style.display=''}
+  else kh.style.display='none'
+
+  ansichtSetzen(s,hasAdvisory)
   drawMap(s)
+}
+
+// Kleine Ansicht: Wunsch des Schiffsführers (sessionStorage), wirksam nur unterwegs mit Kurs-Zeile; Alarm zeigt die volle Ansicht.
+var KLEIN_KEY='bw_seekarte_klein',letzterStand=null
+function kleinGewuenscht(){try{return sessionStorage.getItem(KLEIN_KEY)==='1'}catch(e){return false}}
+$('ansichtbtn').onclick=function(){
+  var k=!kleinGewuenscht();try{sessionStorage.setItem(KLEIN_KEY,k?'1':'0')}catch(e){}
+  if(letzterStand)render(letzterStand)
+}
+function ansichtSetzen(s,hasAdvisory){
+  letzterStand=s
+  var wunsch=kleinGewuenscht(),btn=$('ansichtbtn')
+  btn.textContent=wunsch?'▾':'▴';btn.title=wunsch?'Große Ansicht':'Kleine Ansicht'
+  var alarm=!!(s.camera_hazard||s.alarm_state==='alarm'||s.alarm_state==='acked'||s.sifa_deadman_active||(s.off_state==='alarm'&&!s.ruhe)||liveMode!=='off')
+  var klein=wunsch&&hasAdvisory&&$('ampel').style.display!=='none'&&!alarm
+  if(klein)$('streifen').innerHTML=streifenHtml(s)
+  var html=document.documentElement
+  if(html.classList.contains('klein')!==klein){html.classList.toggle('klein',klein);setTimeout(function(){try{if(kmap)kmap.invalidateSize()}catch(e){}},50)}
+}
+// Streifen, von links: Hinweis in der Farbe des Tachos, Ist-Tempo mit Soll-Tempo, Ankunft Soll und Ist (Ist in der Farbe des Hinweises),
+// Reststrecke, Restzeit. Hafenausfahrt/-einfahrt und „Zu spät +N min“ stehen genauso vorn. Das Ziel steht auf der Karte, nicht hier.
+function streifenHtml(s){
+  var h={ok:['●','Passt','var(--green)'],faster:['▲','Schneller','var(--amber)'],slower:['▼','Langsamer','var(--blue)'],
+    late:['▲','Zu spät +'+(s.delay_min||0)+' min','var(--red)'],ausfahrt:['◆','Hafenausfahrt','var(--teal)'],einfahrt:['◆','Hafeneinfahrt','var(--teal)'],
+    ankunft:['●','Gleich am Ziel','var(--green)'],angekommen:['●','Am Ziel','var(--green)']}[s.verdict]||['•','—','var(--teal)']
+  var rz=(s.restzeit_min!=null&&s.restzeit_min>=0)?s.restzeit_min:null
+  return '<b class="sw-hin" style="color:'+h[2]+'">'+h[0]+' '+h[1]+'</b>'
+    +'<span><b class="sw-ist">'+fmt1(s.ist_kmh||0)+'</b> <small>km/h</small>'+(s.soll_kmh>0?' <small>Soll</small> <b>'+fmt1(s.soll_kmh)+'</b>':'')+'</span>'
+    +'<span><small>Ankunft Soll</small> <b>'+(s.soll||'—:—')+'</b> <small>Ist</small> <b style="color:'+h[2]+'">'+(rz!=null?etaStr(rz):'—')+'</b></span>'
+    +'<span><b>'+(s.remain_km>0?fmt1(s.remain_km):'—')+'</b> <small>km</small> · <b>'+(rz!=null?rz:'—')+'</b> <small>min</small></span>'
 }
 
 // Karte wie im Kiosk (Route + Start/Ziel + Position). Lädt Leaflet/OSM vom Netz; ohne Verbindung
