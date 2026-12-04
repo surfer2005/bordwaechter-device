@@ -430,3 +430,31 @@ func TestAufnahmeMitFfmpeg(t *testing.T) {
 		t.Fatalf("Länge %v s, erwartet 12 s bis %.1f s", d, 12+zuschnittPuffer+3.3)
 	}
 }
+
+// Peter 04.12.: „30 sec“ — der Ringspeicher hält nur den Vorlauf (bis 0.1.163 eine Stunde).
+func TestRingHaeltNurDenVorlauf(t *testing.T) {
+	if h := ringHaltenFuer(30 * time.Second); h != 47*time.Second {
+		t.Fatalf("bei 30 s Vorlauf 47 s erwartet, %v", h)
+	}
+	if h := ringHaltenFuer(30 * time.Second); h >= time.Minute {
+		t.Fatalf("Ringspeicher hält zu viel: %v", h)
+	}
+	// Das Stück, in dem der Vorlauf beginnt, bleibt erhalten — auch wenn ffmpeg es erst nach 12,8 s schneidet
+	dir := t.TempDir()
+	jetzt := time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC)
+	for _, sek := range []int{-90, -77, -64, -51, -38, -26, -13, 0} { // Stücke à 12,8 s (Schlüsselbild alle 3,2 s)
+		n := jetzt.Add(time.Duration(sek) * time.Second).Format(ringFormat)
+		if err := os.WriteFile(filepath.Join(dir, ringPrefix+n+".ts"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ringAufraeumen(dir, jetzt, ringHaltenFuer(30*time.Second), 1<<30, time.Time{})
+	st := ringLesen(dir)
+	w := stueckeFuer(st, jetzt.Add(-30*time.Second), jetzt)
+	if len(w) == 0 || w[0].Start.After(jetzt.Add(-30*time.Second)) {
+		t.Fatalf("Vorlauf nicht gedeckt: %v", w)
+	}
+	if st[0].Start.Before(jetzt.Add(-ringHaltenFuer(30 * time.Second))) {
+		t.Fatalf("älteres Bild als nötig behalten: %v", st[0].Start)
+	}
+}

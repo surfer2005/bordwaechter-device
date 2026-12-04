@@ -11,7 +11,9 @@ package main
 // Wie es arbeitet:
 //   - Ringspeicher: Solange ein Auslöser eingeschaltet ist und eine Kamera-Adresse in KAI steht, schneidet ffmpeg den kleinen
 //     RTSP-Strom der AXIS ohne Umrechnen (-c copy, -an) in 10-s-Stücke (MPEG-TS) in den Arbeitsspeicher (/dev/shm, schont die
-//     SD-Karte). Stücke älter als eine Stunde fallen weg. Ohne Auslöser läuft NICHTS mit und der Ringspeicher wird geleert.
+//     SD-Karte). Gehalten wird nur, was der Vorlauf braucht (ringHaltenFuer: Vorlauf + ein Stück + Zuschnitt-Puffer, bei 30 s
+//     Vorlauf 47 s; ab 0.1.164 — vorher eine Stunde, Peter 04.12.: „30 sec“). Ohne Auslöser läuft NICHTS mit und der Ringspeicher
+//     wird geleert.
 //   - Knopf: merkt sich Zeitpunkt, Position und Auslöser; Ende = Druck + 2 Min., jeder weitere Druck +2 Min. bis höchstens
 //     Druck + 10 Min. Danach werden die Stücke von [Druck − Vorlauf, Ende] zu einer MP4 (+faststart) zusammengesetzt.
 //   - Warteschlange im Konfigordner (übersteht Neustart): <ref>.json + <ref>.mp4. Hochladen an KAI in zwei Schritten
@@ -228,7 +230,6 @@ func neueRef() string {
 
 const (
 	ringStueck  = 10 * time.Second
-	ringHalten  = time.Hour
 	ringMaxByte = int64(1500) << 20 // Sicherung, falls die Kamera viel mehr liefert als erwartet
 	ringPrefix  = "ring-"
 	ringFormat  = "20060102T150405" // UTC, so schreibt ffmpeg mit TZ=UTC und -strftime
@@ -248,6 +249,16 @@ type ringStueckT struct {
 	Pfad  string
 	Start time.Time
 	Bytes int64
+}
+
+// ringHaltenFuer: so lange bleibt Kamerabild im Ringspeicher — nur, was der Vorlauf braucht (Peter 04.12.: „30 sec“; bis 0.1.163
+// hielt das Gerät eine Stunde). Das Stück, in dem der Vorlauf beginnt, wird ganz gebraucht (ffmpeg schneidet an Schlüsselbildern,
+// ein Stück ist 10 s oder etwas länger), dazu der Zuschnitt-Puffer. Bei 30 s Vorlauf also 47 s. Rein, testbar.
+func ringHaltenFuer(vorlauf time.Duration) time.Duration {
+	if vorlauf < 0 {
+		vorlauf = 0
+	}
+	return vorlauf + ringStueck + time.Duration(zuschnittPuffer*float64(time.Second))
 }
 
 // ringStueckZeit: Startzeit aus dem Dateinamen ring-20261203T192730.ts (UTC). Rein, testbar.
@@ -750,7 +761,7 @@ func (a *App) aufnahmeRingLoop() {
 			behalten = aufn.lauf.Start
 		}
 		aufn.mu.Unlock()
-		ringAufraeumen(dir, time.Now(), ringHalten, ringMaxByte, behalten)
+		ringAufraeumen(dir, time.Now(), ringHaltenFuer(e.Vorlauf), ringMaxByte, behalten)
 		time.Sleep(3 * time.Second)
 	}
 }
