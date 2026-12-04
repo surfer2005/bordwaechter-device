@@ -115,6 +115,10 @@
  .aufn button{font:800 16px system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:2px solid #E8614E;background:#0e2a26e6;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
  .aufn button:disabled{opacity:.45;cursor:default}
  .aufn button .p{width:14px;height:14px;border-radius:50%;background:#E8614E}
+ /* Stopp / Verwerfen während der Aufnahme (ab 0.1.163); Verwerfen erst nach Rückfrage „Ja, verwerfen“ */
+ .aufn button .q{width:13px;height:13px;border-radius:2px;background:#fff}
+ .aufn button.leise{border-color:#8fa6a1}
+ .aufn .frage{font:700 14px system-ui,sans-serif;padding:12px 14px;border-radius:12px;background:#0e2a26e6;color:#fff;border:1px solid #E8614E}
  .aufn .lauf{font:800 15px var(--mono);padding:12px 14px;border-radius:12px;background:#E8614E;color:#fff;display:inline-flex;align-items:center;gap:8px}
  .aufn .lauf .p{width:12px;height:12px;border-radius:50%;background:#fff;animation:aufnbl 1s steps(2,start) infinite}
  .aufn .ok{font:700 14px system-ui,sans-serif;padding:12px 14px;border-radius:12px;background:#0e2a26e6;color:#9fe3c4;border:1px solid #3FC28C}
@@ -494,15 +498,23 @@ function render(s){
 
 // Aufzeichnung auf Knopfdruck (ab 0.1.162): Knopf nur, wenn er in KAI eingeschaltet ist; während der Aufnahme Restzeit + „+2 Min.“,
 // danach ~20 s „✓ Aufnahme m:ss gespeichert · wird an KAI gesendet“. Läuft eine Aufnahme über den Taster, steht die Anzeige auch ohne Knopf da.
-var aufnHinweis='',aufnHinweisBis=0
+// Ab 0.1.163 während der Aufnahme zusätzlich „Stopp“ (früher beenden, gespeichert und gesendet wie sonst) und „Verwerfen“ (nach
+// Rückfrage: nichts gespeichert, nichts gesendet). Bleibt die Rückfrage offen, bis die Zeit um ist, wird ganz normal gespeichert.
+var aufnHinweis='',aufnHinweisBis=0,aufnFrage=false
 function mmss(sek){sek=Math.max(0,Math.round(sek||0));return Math.floor(sek/60)+':'+String(sek%60).padStart(2,'0')}
 function aufnahmeZeigen(a){
   var el=$('aufn'),mw=$('mapwrap')
-  if(!a||(!a.knopf&&!a.laeuft&&!(a.fertig_dauer_s>0&&a.fertig_vor_s<20))){el.style.display='none';mw.classList.remove('nimmt');return}
+  var verworfen=a&&a.verworfen_vor_s!=null&&a.verworfen_vor_s<20
+  if(!a||!a.laeuft)aufnFrage=false
+  if(!a||(!a.knopf&&!a.laeuft&&!verworfen&&!(a.fertig_dauer_s>0&&a.fertig_vor_s<20))){el.style.display='none';mw.classList.remove('nimmt');return}
   var h=''
   if(a.laeuft){
     h='<span class="lauf"><span class="p"></span>Aufnahme · noch '+mmss(a.rest_s)+'</span>'
-    if(a.knopf)h+='<button type="button" data-aufn="plus"'+(a.kann_verlaengern?'':' disabled title="Höchstdauer erreicht"')+'>+2 Min.</button>'
+    if(a.knopf&&aufnFrage)h+='<span class="frage">Aufnahme wirklich verwerfen? Es wird nichts gespeichert.</span><button type="button" data-aufn="verwerfen">Ja, verwerfen</button><button type="button" class="leise" data-aufn-nein="1">Nein</button>'
+    else if(a.knopf)h+='<button type="button" data-aufn="plus"'+(a.kann_verlaengern?'':' disabled title="Höchstdauer erreicht"')+'>+2 Min.</button><button type="button" data-aufn="stopp"><span class="q"></span>Stopp</button><button type="button" class="leise" data-aufn-frage="1">Verwerfen</button>'
+  }else if(verworfen){
+    h='<span class="ok">Aufnahme verworfen · nichts gespeichert</span>'
+    if(a.knopf)h+='<button type="button" data-aufn="start"><span class="p"></span>Aufnahme</button>'
   }else if(a.speichert){
     h='<span class="ok">Aufnahme wird gespeichert …</span>'
   }else{
@@ -514,7 +526,10 @@ function aufnahmeZeigen(a){
   mw.classList.toggle('nimmt',!!a.laeuft)
 }
 $('aufn').addEventListener('click',async function(ev){
+  var f=ev.target.closest('button[data-aufn-frage],button[data-aufn-nein]')
+  if(f){aufnFrage=!!f.getAttribute('data-aufn-frage');if(letzterStand)aufnahmeZeigen(letzterStand.aufnahme);return}
   var b=ev.target.closest('button[data-aufn]');if(!b||b.disabled)return
+  if(b.getAttribute('data-aufn')==='verwerfen')aufnFrage=false
   b.disabled=true
   try{
     var r=await fetch('/api/aufnahme?aktion='+b.getAttribute('data-aufn')+(token?('&token='+encodeURIComponent(token)):''),{method:'POST',cache:'no-store'})
@@ -763,5 +778,6 @@ setInterval(drawSifa,250)
 load(); setInterval(load,2000)
 loadLandings(); setInterval(loadLandings,60000) // Anlegestellen nachladen (Streckennetz kann später erst eintreffen)
 </script>
+<script src="/neuladen.js"></script>
 </body>
 </html>

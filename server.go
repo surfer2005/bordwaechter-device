@@ -27,6 +27,22 @@ var displayHTML []byte
 //go:embed seekarte.html
 var seekarteHTML []byte
 
+// Neu laden nach einem Update (ab 0.1.163, neuladen.js): eingebunden von seekarte.html und display.html.
+//
+//go:embed neuladen.js
+var neuladenJS []byte
+
+// handleNeuladenJS liefert neuladen.js mit der Fassung des Dienstes davor (KAI_SEITE_STAND). Die Seite merkt sich so,
+// mit welcher Fassung sie geladen wurde, und lädt neu, sobald /api/display eine andere meldet. Ohne Anmeldung — es steht
+// nur die Versionsnummer darin, die die Fußzeile ohnehin zeigt.
+func handleNeuladenJS(w http.ResponseWriter, r *http.Request) {
+	stand, _ := json.Marshal(version)
+	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = fmt.Fprintf(w, "var KAI_SEITE_STAND = %s;\n", stand)
+	_, _ = w.Write(neuladenJS)
+}
+
 // Quelle für den Self-Update ("Aktualisieren"-Knopf): die neueste Release-Binärdatei des Geräte-Repos.
 const updateBase = "https://github.com/surfer2005/bordwaechter-device/releases/latest/download"
 
@@ -344,6 +360,7 @@ func (a *App) routes() *http.ServeMux {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(seekarteHTML)
 	})
+	mux.HandleFunc("/neuladen.js", handleNeuladenJS)
 	mux.HandleFunc("/api/display", func(w http.ResponseWriter, r *http.Request) {
 		// Der Kiosk AUF DEM GERÄT selbst (localhost) darf ohne Token lesen — physisch sicher;
 		// der Token schützt nur den Zugriff aus dem Netz.

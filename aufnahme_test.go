@@ -271,6 +271,82 @@ func TestAufnahmeHochladen(t *testing.T) {
 	}
 }
 
+// Stopp und Verwerfen während der Aufnahme (ab 0.1.163, Peter 04.12.): Stopp zieht nur das Ende vor (gespeichert ab dem Vorlauf),
+// Verwerfen beendet ohne Speichern; beides nur, solange die Aufnahme läuft — danach greift die Automatik (speichern, senden).
+func TestAufnahmeStoppUndVerwerfen(t *testing.T) {
+	e := aufnahmeEinstVon(defaultConfig())
+	jetzt := time.Date(2026, 12, 4, 5, 41, 16, 0, time.UTC)
+	l := aufnahmeBeginnen(jetzt, e, "seekarte", nil)
+	if !l.stoppen(jetzt.Add(40*time.Second)) || !l.Ende.Equal(jetzt.Add(40*time.Second)) || !l.Gestoppt || l.Verworfen {
+		t.Fatalf("Stopp nach 40 s: Ende %v", l.Ende)
+	}
+	if !l.Start.Equal(jetzt.Add(-30 * time.Second)) {
+		t.Fatal("Stopp lässt den Vorlauf stehen")
+	}
+	if l.stoppen(jetzt.Add(50 * time.Second)) {
+		t.Fatal("schon beendet: kein zweiter Stopp")
+	}
+	if l.verwerfen(jetzt.Add(41 * time.Second)) {
+		t.Fatal("nach dem Ende (Stopp) nicht mehr verwerfen — die Aufnahme wird gespeichert")
+	}
+
+	v := aufnahmeBeginnen(jetzt, e, "seekarte", nil)
+	if !v.verwerfen(jetzt.Add(5*time.Second)) || !v.Verworfen || !v.Ende.Equal(jetzt.Add(5*time.Second)) {
+		t.Fatalf("Verwerfen: %+v", v)
+	}
+	if v.verlaengern(e) || v.stoppen(jetzt.Add(6*time.Second)) {
+		t.Fatal("verworfen: weder verlängern noch stoppen")
+	}
+
+	abgelaufen := aufnahmeBeginnen(jetzt, e, "seekarte", nil)
+	if abgelaufen.verwerfen(jetzt.Add(2*time.Minute)) || abgelaufen.stoppen(jetzt.Add(3*time.Minute)) {
+		t.Fatal("Zeit um: Automatik bleibt (kein Verwerfen, kein Stopp)")
+	}
+}
+
+// Ablauf über die Seekarte: Verwerfen legt nichts in die Warteschlange, Stopp schon (hier ohne Kamera → Fehler beim
+// Zusammensetzen, aber der Weg „speichern“ wird genommen); ohne laufende Aufnahme gibt es beides nicht.
+func TestAufnahmeVerwerfenNichtsGespeichert(t *testing.T) {
+	mitPruefOrdner(t)
+	a := &App{cfg: defaultConfig()}
+	a.cfg.Aufnahme.SeekarteKnopf = true
+	aufn.mu.Lock()
+	aufn.bereit, aufn.hinweis, aufn.lauf, aufn.fertig = true, "", nil, nil
+	aufn.mu.Unlock()
+	if ok, h := a.aufnahmeDruck("verwerfen"); ok || !strings.Contains(h, "schon beendet") {
+		t.Fatalf("ohne laufende Aufnahme: %v %q", ok, h)
+	}
+	if ok, _ := a.aufnahmeDruck("start"); !ok {
+		t.Fatal("Start muss gehen")
+	}
+	if ok, h := a.aufnahmeDruck("verwerfen"); !ok {
+		t.Fatalf("Verwerfen: %q", h)
+	}
+	if z := a.aufnahmeZustand(); z["laeuft"] != false || z["verworfen_vor_s"] == nil {
+		t.Fatalf("gleich nach Verwerfen: %v", z)
+	}
+	bis := time.Now().Add(5 * time.Second)
+	for {
+		aufn.mu.Lock()
+		weg := aufn.lauf == nil && aufn.fertig != nil
+		aufn.mu.Unlock()
+		if weg || time.Now().After(bis) {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	z := a.aufnahmeZustand()
+	if z["verworfen_vor_s"] == nil || z["fertig_dauer_s"] != nil || z["speichert"] != false {
+		t.Fatalf("nach Verwerfen: %v", z)
+	}
+	if n := warteAnzahl(); n != 0 {
+		t.Fatalf("verworfen, aber %d in der Warteschlange", n)
+	}
+	if ok, h := a.aufnahmeDruck("stopp"); ok || !strings.Contains(h, "schon beendet") {
+		t.Fatalf("Stopp ohne laufende Aufnahme: %v %q", ok, h)
+	}
+}
+
 // Ohne eingeschalteten Knopf passiert auf der Seekarte nichts (mit verständlichem Hinweis).
 func TestAufnahmeKnopfAusHinweis(t *testing.T) {
 	mitPruefOrdner(t)

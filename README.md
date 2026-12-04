@@ -240,6 +240,26 @@ Der Bordwächter liefert eine Vollbild-Anzeige (`/anzeige` = Pilot, `/seekarte`)
   Danach bootet der Pi in ein Vollbild-Chromium auf die lokale Anzeige (localhost braucht **keinen**
   Token). Startansicht über `display_view` (`pilot`|`seekarte`) in der Konfig-Seite.
 
+## Stopp und Verwerfen während der Aufnahme (ab 0.1.163)
+
+Peter 04.12.2026 (MS-LINDAU, erste Aufnahme): „Stop, wenn ich meine Aufzeichnung vorher stoppen möchte“ — und Verwerfen für
+„aus Versehen gedrückt“. Beide stehen auf der Seekarte nur, solange die Aufnahme läuft (`/api/aufnahme?aktion=stopp|verwerfen`,
+`aufnahmeLauf.stoppen/verwerfen` in aufnahme.go). **Stopp** zieht nur das Ende vor, danach derselbe Ablauf (zusammensetzen,
+Warteschlange, an KAI). **Verwerfen** erst nach Rückfrage auf der Seekarte („Ja, verwerfen“ / „Nein“): nichts zusammengesetzt,
+nichts in der Warteschlange, Anzeige „Aufnahme verworfen · nichts gespeichert“. Bleibt die Rückfrage offen, bis die Zeit um ist,
+wird ganz normal gespeichert und gesendet — die Automatik bleibt. In KAI löscht eine Aufnahme nur, wer das Sonderrecht „Daten
+endgültig löschen“ hat (mit Grund); KAI merkt sich die Kennung und antwortet einem Gerät, das sie noch einmal sendet, „schon da“.
+
+## Neu laden nach einem Update (ab 0.1.163)
+
+Eine Aktualisierung startet nur den Gerätedienst neu, nicht den Browser am Monitor. Bis 0.1.162 zeigte er deshalb bis zum
+nächsten Einschalten die Seekarte/Pilot-Anzeige der alten Fassung (MS-LINDAU 04.12.2026: der Knopf „Aufnahme“ fehlte, bis der
+Browser neu geladen war). Seit 0.1.163 binden `seekarte.html` und `display.html` `neuladen.js` ein; der Dienst setzt beim
+Ausliefern `KAI_SEITE_STAND` = seine Fassung davor (`handleNeuladenJS` in server.go). Die Seite fragt alle 15 s `/api/display`
+und lädt neu, sobald dort eine andere Version steht — nicht bei Alarm (Kamera, Totmann/SIFA, Kurs), nicht während einer
+Aufnahme, nicht 60 s nach einer Berührung, höchstens einmal je 10 Min. Prüfung: `server/test/bordgeraet-neuladen.test.js`
+(läuft in verify.sh) und `neuladen_test.go`.
+
 ## Wetter & Pegel in der Anzeige
 
 Pilot- und Seekarten-Ansicht zeigen oben eine Leiste mit **Wetter** (Temperatur, Wind, Regen) und

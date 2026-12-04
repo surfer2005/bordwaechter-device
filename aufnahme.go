@@ -150,6 +150,8 @@ type aufnahmeLauf struct {
 	Ausloeser   string // seekarte | taster
 	Lat, Lng    *float64
 	Kmh, Kurs   *float64
+	Gestoppt    bool // „Stopp“ auf der Seekarte: Ende vorgezogen, gespeichert und gesendet wie sonst (ab 0.1.163)
+	Verworfen   bool // „Verwerfen“ auf der Seekarte: nichts gespeichert, nichts an KAI (ab 0.1.163)
 }
 
 func aufnahmeBeginnen(jetzt time.Time, e aufnahmeEinst, ausloeser string, pos *Position) *aufnahmeLauf {
@@ -167,6 +169,9 @@ func aufnahmeBeginnen(jetzt time.Time, e aufnahmeEinst, ausloeser string, pos *P
 
 // verlaengern: +Dauer, höchstens bis Knopf + Max. true, wenn die Aufnahme dadurch länger wird.
 func (l *aufnahmeLauf) verlaengern(e aufnahmeEinst) bool {
+	if l.Verworfen {
+		return false
+	}
 	grenze := l.Knopf.Add(e.Max)
 	neu := l.Ende.Add(e.Dauer)
 	if neu.After(grenze) {
@@ -182,6 +187,33 @@ func (l *aufnahmeLauf) verlaengern(e aufnahmeEinst) bool {
 
 func (l *aufnahmeLauf) kannVerlaengern(e aufnahmeEinst) bool {
 	return l.Ende.Before(l.Knopf.Add(e.Max))
+}
+
+// stoppen: „Stopp“ während der Aufnahme (Peter 2026-12-04: „Stop, wenn ich meine Aufzeichnung vorher stoppen möchte“) — das Ende
+// rückt auf jetzt, danach läuft derselbe Ablauf wie nach Ablauf der Zeit: zusammensetzen, speichern, an KAI senden. Gespeichert
+// wird ab dem Vorlauf. true, wenn das Ende dadurch früher liegt. Rein, testbar.
+func (l *aufnahmeLauf) stoppen(jetzt time.Time) bool {
+	if l.Verworfen || !jetzt.Before(l.Ende) {
+		return false
+	}
+	if jetzt.Before(l.Knopf) {
+		jetzt = l.Knopf
+	}
+	l.Ende = jetzt
+	l.Gestoppt = true
+	return true
+}
+
+// verwerfen: „Verwerfen“ (nach Rückfrage auf der Seekarte) — die Aufnahme endet sofort, es wird nichts gespeichert und nichts an
+// KAI gesendet (versehentlich gedrückt). Nur solange sie läuft; ist die Zeit um, wird sie gespeichert und gesendet wie immer.
+// Rein, testbar.
+func (l *aufnahmeLauf) verwerfen(jetzt time.Time) bool {
+	if l.Verworfen || !jetzt.Before(l.Ende) {
+		return false
+	}
+	l.Verworfen = true
+	l.Ende = jetzt
+	return true
 }
 
 func neueRef() string {
@@ -290,11 +322,12 @@ func ringAufraeumen(dir string, jetzt time.Time, halten time.Duration, maxByte i
 // ---------- Zustand am Gerät ----------
 
 type aufnahmeFertig struct {
-	At       time.Time
-	DauerS   int
-	Ref      string
-	Gesendet bool
-	Fehler   string
+	At        time.Time
+	DauerS    int
+	Ref       string
+	Gesendet  bool
+	Fehler    string
+	Verworfen bool
 }
 
 type aufnahmeDienst struct {
@@ -325,7 +358,9 @@ func (a *App) aufnahmeZustand() map[string]any {
 	if aufn.hinweis != "" && !aufn.bereit {
 		z["hinweis"] = aufn.hinweis
 	}
-	if l := aufn.lauf; l != nil {
+	if l := aufn.lauf; l != nil && l.Verworfen {
+		z["verworfen_vor_s"] = 0 // gerade verworfen, aufnahmeBeenden räumt binnen einer Sekunde auf
+	} else if l != nil {
 		rest := int(math.Ceil(l.Ende.Sub(jetzt).Seconds()))
 		if rest < 0 {
 			rest = 0
@@ -333,7 +368,9 @@ func (a *App) aufnahmeZustand() map[string]any {
 		z["laeuft"], z["rest_s"], z["verlaengert"], z["kann_verlaengern"] = true, rest, l.Verlaengert, l.kannVerlaengern(e)
 		z["seit_s"] = int(jetzt.Sub(l.Knopf).Seconds())
 	}
-	if f := aufn.fertig; f != nil && jetzt.Sub(f.At) < 30*time.Second {
+	if f := aufn.fertig; f != nil && f.Verworfen && jetzt.Sub(f.At) < 30*time.Second {
+		z["verworfen_vor_s"] = int(jetzt.Sub(f.At).Seconds())
+	} else if f != nil && jetzt.Sub(f.At) < 30*time.Second {
 		z["fertig_dauer_s"], z["fertig_vor_s"], z["fertig_gesendet"] = f.DauerS, int(jetzt.Sub(f.At).Seconds()), f.Gesendet
 		if f.Fehler != "" {
 			z["fertig_fehler"] = f.Fehler
@@ -342,7 +379,8 @@ func (a *App) aufnahmeZustand() map[string]any {
 	return z
 }
 
-// aufnahmeDruck: Knopf auf der Seekarte („start“ / „plus“) oder Taster („taster“ = starten bzw. verlängern).
+// aufnahmeDruck: Knopf auf der Seekarte („start“ / „plus“ / „stopp“ / „verwerfen“) oder Taster („taster“ = starten bzw.
+// verlängern). Stopp und Verwerfen nur, solange die Aufnahme läuft (ab 0.1.163); danach wird sie gespeichert und gesendet.
 // Liefert einen Hinweis, wenn nichts passiert ist.
 func (a *App) aufnahmeDruck(aktion string) (bool, string) {
 	cfg := a.getCfg()
@@ -356,6 +394,25 @@ func (a *App) aufnahmeDruck(aktion string) (bool, string) {
 	}
 	aufn.mu.Lock()
 	defer aufn.mu.Unlock()
+	if aktion == "stopp" || aktion == "verwerfen" {
+		l := aufn.lauf
+		if l == nil {
+			return false, "Die Aufnahme ist schon beendet und wird gespeichert."
+		}
+		jetzt := time.Now()
+		if aktion == "stopp" {
+			if !l.stoppen(jetzt) {
+				return false, "Die Aufnahme ist schon beendet und wird gespeichert."
+			}
+			logEvent("info", fmt.Sprintf("Aufnahme vorzeitig beendet (Stopp auf der Seekarte) um %s — wird gespeichert und an KAI gesendet", jetzt.Local().Format("15:04:05")))
+			return true, ""
+		}
+		if !l.verwerfen(jetzt) {
+			return false, "Die Aufnahme ist schon beendet und wird gespeichert."
+		}
+		logEvent("info", "Aufnahme verworfen (Verwerfen auf der Seekarte) — nichts gespeichert, nichts an KAI gesendet")
+		return true, ""
+	}
 	if l := aufn.lauf; l != nil {
 		if aktion == "start" {
 			return false, "" // läuft schon (doppelt getippt)
@@ -417,6 +474,11 @@ func (a *App) aufnahmeBeenden(l *aufnahmeLauf) {
 	aufn.mu.Lock()
 	if aufn.lauf == l {
 		aufn.lauf = nil
+	}
+	if l.Verworfen { // nach „Verwerfen“: nichts zusammensetzen, nichts in die Warteschlange
+		aufn.fertig = &aufnahmeFertig{At: time.Now(), Ref: l.Ref, Verworfen: true}
+		aufn.mu.Unlock()
+		return
 	}
 	aufn.speichert++
 	start, ende := l.Start, l.Ende
@@ -912,7 +974,9 @@ func (a *App) handleAufnahme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	aktion := r.URL.Query().Get("aktion")
-	if aktion != "plus" {
+	switch aktion {
+	case "plus", "stopp", "verwerfen":
+	default:
 		aktion = "start"
 	}
 	ok, hinweis := a.aufnahmeDruck(aktion)
