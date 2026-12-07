@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.164"
+const version = "0.1.165"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -311,7 +311,7 @@ func (a *App) auftragLoop() {
 				_ = k.SendSifa(a.sifaBlock()) // SIFA-Restzeit für KAI aktuell halten (ältere KAI antworten 404, harmlos)
 			}
 			if au, err := k.GetAuftrag(); err == nil {
-				a.airplaySollSetzen(au.AirplaySoll, au.AirplayBis, au.AirplayRef) // AirPlay als Quelle gewählt? (Bildschirm/Bordmusik)
+				a.airplaySollSetzen(au.AirplaySoll, au.AirplayBis, au.AirplayRef, au.AirplayVol) // AirPlay als Quelle gewählt? (Bildschirm/Bordmusik)
 				if au.Speedtest {
 					go a.runSpeedtest()
 				}
@@ -372,7 +372,7 @@ func (a *App) heartbeatLoop() {
 				a.seitenPasswortAusKai(hr.SeitenPasswort) // Passwort der Geräteseite aus KAI (alle Rollen, auch Anzeigerwächter)
 				a.anzeigerRolleAusHerzschlag(hr)          // Rolle Anzeigerwächter aus KAI (vor den Medien: startet ggf. neu)
 				a.medienAusHerzschlag(hr)                 // Bildschirm/Bordmusik: Abspielseite + Bordwächter-Adresse
-				a.airplaySollSetzen(hr.AirplaySoll, hr.AirplayBis, hr.AirplayRef)
+				a.airplaySollSetzen(hr.AirplaySoll, hr.AirplayBis, hr.AirplayRef, hr.AirplayVol)
 			}
 		}
 		time.Sleep(60 * time.Second)

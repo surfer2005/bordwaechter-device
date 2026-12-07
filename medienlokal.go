@@ -147,6 +147,9 @@ func (a *App) medienRoutes(mux *http.ServeMux) {
 		if beendetAirplay(nb) {
 			a.airplayLokalAus()
 		}
+		if nb.Art == "befehl" && nb.Cmd == "lautstaerke" {
+			a.airplayLokaleLautstaerke(nb.Value) // AirPlay-Bordmusik: Ausgang sofort mitziehen (ab 0.1.165)
+		}
 		writeJSON(w, map[string]any{"ok": true, "n": nb.N})
 	})
 	// Stand fürs Terminal/die Bedienseite: was läuft, welche Playlisten/Ereignisse gibt es

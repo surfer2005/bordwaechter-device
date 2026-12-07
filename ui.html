@@ -48,6 +48,9 @@
   .bname{font-size:1.3rem;font-weight:800}
   .bsub{font-size:.74rem;font-weight:600;color:var(--muted);letter-spacing:.02em}
   .logout{margin-left:auto;font-size:.8rem;padding:7px 13px}
+  /* Vom Monitor geöffnet (Seekarte/Pilot → ⚙ Einstellungen): zurück zur Anzeige — auch über der Anmeldemaske (ab 0.1.165) */
+  #zurAnzeige{position:fixed;left:12px;top:12px;z-index:130;display:none;align-items:center;gap:6px;background:var(--teal);color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  body.mitZurueck{padding-top:64px}
   input[readonly]{opacity:.65;cursor:default}
   #ask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:120;padding:16px}
   #ask .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:420px;box-shadow:0 16px 44px rgba(0,0,0,.4)}
@@ -58,6 +61,7 @@ body.medienrolle .nur-bw{display:none!important}
 </style>
 </head>
 <body>
+  <a id="zurAnzeige" href="/anzeige">← Zur Anzeige</a>
   <div id="login">
     <div class="box">
       <h1><span class="d"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0M5 18l1.2-8.4a1 1 0 0 1 1-.86H12V4l6 4-6 3.2"/></svg></span> KAI-Bordgerät</h1>
@@ -554,6 +558,38 @@ async function saveCfg(){
   setTimeout(()=>g('saveMsg').textContent='',2500); loadCfg()
 }
 loadCfg(); refresh(); setInterval(refresh,2000)
+
+// ---- Zurück zur Anzeige (Peter 2026-12-07, MS-LINDAU: „wenn jemand die Einstellungen anklickt, kommt er nicht mehr zur
+// Ansicht zurück“). Seekarte/Pilot öffnen diese Seite mit ?von=seekarte|pilot und merken sich ihre genaue Adresse
+// (sessionStorage bw_zurueck, samt Display-Token). Oben links steht dann „← Zur Seekarte“ bzw. „← Zum Pilot“. Am Monitor des
+// Geräts selbst (nur dort antwortet /api/kiosk-target) kehrt die Seite nach 2 Minuten ohne Bedienung von selbst zurück —
+// auch wenn die Anmeldemaske offen ist. Aus dem Netz aufgerufen: kein Rücksprung von selbst.
+;(function zurueckZurAnzeige(){   // „;“ davor: die Zeile darüber endet ohne Semikolon (ASI)
+  var von=new URLSearchParams(location.search).get('von')
+  if(von!=='seekarte' && von!=='pilot') von=null
+  var ziel=null; try{ ziel=von?sessionStorage.getItem('bw_zurueck'):null }catch(e){}
+  if(ziel && (ziel.charAt(0)!=='/' || ziel.charAt(1)==='/')) ziel=null   // nur eigene Seiten
+  if(!ziel && von) ziel=von==='seekarte'?'/seekarte':'/anzeige'
+  function zeigen(z){
+    var a=g('zurAnzeige'); a.href=z
+    a.textContent=z.indexOf('/seekarte')===0?'← Zur Seekarte':'← Zum Pilot'
+    a.style.display='inline-flex'; document.body.classList.add('mitZurueck')
+  }
+  if(ziel) zeigen(ziel)
+  // Am Monitor des Geräts? Nur dort antwortet /api/kiosk-target. Ohne Herkunft: zur eingestellten Startansicht.
+  fetch('/api/kiosk-target',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null }).catch(function(){ return null }).then(function(t){
+    if(!t) return
+    if(!ziel){
+      // Bildschirm/Bordmusik: der Monitor zeigt die Abspielseite aus KAI (t.url), sonst Pilot/Seekarte
+      if(t.url){ ziel=t.url; zeigen(ziel); g('zurAnzeige').textContent='← Zur Anzeige' }
+      else { ziel=t.path||'/anzeige'; zeigen(ziel) }
+    }
+    var RUHE=2*60*1000, z=null
+    function neu(){ clearTimeout(z); z=setTimeout(function(){ location.href=ziel }, RUHE) }
+    ['pointerdown','keydown','touchstart','wheel','input'].forEach(function(ev){ window.addEventListener(ev, neu, { passive:true, capture:true }) })
+    neu()
+  })
+})()
 </script>
 </body>
 </html>

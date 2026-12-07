@@ -138,6 +138,7 @@ type Auftrag struct {
 	AirplaySoll *bool  `json:"airplay_soll"`
 	AirplayBis  string `json:"airplay_bis"` // Ende der beim Einschalten gewählten Dauer (RFC 3339), leer = bis beendet
 	AirplayRef  string `json:"airplay_ref"` // Steuerung in KAI, auf die sich das bezieht (an Bord beendet → aus, bis KAI neu steuert)
+	AirplayVol  *int   `json:"airplay_vol"` // Lautstärke für AirPlay-Bordmusik (0–100, ab 0.1.165; nil = ältere KAI)
 }
 
 func (k *KaiClient) GetAuftrag() (Auftrag, error) {
@@ -234,6 +235,7 @@ type HelloResp struct {
 	AirplaySoll        *bool       `json:"airplay_soll"` // AirPlay als Quelle gewählt (nil = ältere KAI)
 	AirplayBis         string      `json:"airplay_bis"`  // Ende der gewählten Dauer, leer = bis beendet
 	AirplayRef         string      `json:"airplay_ref"`  // Steuerung in KAI, auf die sich das bezieht
+	AirplayVol         *int        `json:"airplay_vol"`  // Lautstärke für AirPlay-Bordmusik (0–100, nil = ältere KAI)
 	Bordwaechter *struct {
 		URL   string `json:"url"`
 		Token string `json:"token"`
