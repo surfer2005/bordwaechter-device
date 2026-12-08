@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.166"
+const version = "0.1.167"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -481,6 +481,7 @@ func main() {
 	go app.heartbeatLoop()         // minütlicher Herzschlag an KAI (Version + Gesundheit fürs Monitoring)
 	go app.devlogLoop()            // Geräte-Protokoll (Ereignisse/Fehler, offline gepuffert) → KAI
 	go app.smartmeterLoop()        // Smartmeter-Bridge: Zähler per Modbus lesen (Konfig aus KAI) → an KAI pushen
+	go app.batterieLoop()          // Batteriespeicher (Marstek) per Modbus lesen/schalten — nur wenn KAI eine Einrichtung liefert (marstek.go)
 	go app.netScanLoop()           // Netz-Lebenszeichen: Scan-Ziele aus KAI, Ping+ARP, Status zurück (Asset Manager)
 	go app.routerLoop()            // Teltonika-Router-Diagnose per Modbus → KAI (Asset Manager/Monitoring)
 	go app.gpsNeustartLoop()       // Router bei GPS ohne Fix automatisch neu starten (gpsneustart.go)
