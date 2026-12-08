@@ -307,7 +307,9 @@ func (a *App) smartmeterLoop() {
 			if sc.OfflineIntervalSec > 0 {
 				offlineIv = time.Duration(sc.OfflineIntervalSec) * time.Second
 			}
-			p.aufnehmen(readSmartmeter(sc), offlineIv)
+			werte := readSmartmeter(sc)
+			smLetzteMerken(sc, werte, time.Now()) // für „Bordwerte“ am Schiffsterminal ohne Netz (bordwerte.go)
+			p.aufnehmen(werte, offlineIv)
 		}
 		if verbunden && p.anzahl() > 0 {
 			p.senden(k) // auch wenn der Smartmeter inzwischen aus ist: Gepuffertes noch abliefern

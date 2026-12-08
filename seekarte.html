@@ -98,6 +98,16 @@
  /* Kartenhelligkeit: nur die Grundkarten-Kacheln abdunkeln, Seezeichen/Marker unberührt. */
  .karte-mittel .seekarte-base{filter:brightness(.62) contrast(.96) saturate(.88)}
  .karte-dunkel .seekarte-base{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.85)}
+ /* Vierte Stufe „Karte manuell“ (Peter 08.12.: kein Regler in der Kopfleiste, die würde sich verschieben — „einen weiteren Punkt, wo man
+    hell und dunkel manuell einstellen kann“): helle Karte, mit Regler 100–20 % abgedunkelt. Der Regler liegt OBEN MITTIG AUF DER KARTE
+    und ist nur bei „manuell“ sichtbar. Wirkt NUR auf die Grundkacheln. */
+ .karte-manuell .seekarte-base{filter:brightness(var(--karte-dimm,1))}
+ .karte-manuell.tief .xhair svg{color:#FF2A1E}
+ .dimmsel{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:455;align-items:center;gap:8px;
+   background:#0e2a26e0;color:#eaf6f2;border:1px solid #2a5c54;border-radius:8px;padding:6px 12px;font:600 12.5px var(--mono)}
+ .karte-manuell .dimmsel{display:inline-flex}
+ .dimmsel input{width:150px;accent-color:#54BC9F;cursor:pointer}
+ .dimmwert{font-weight:700;min-width:3.2em;text-align:right}
  /* Fadenkreuz: Hell=schwarz, Mittel+Dunkel=rot (sonst auf dunkler Karte unsichtbar). */
  .karte-mittel .xhair svg,.karte-dunkel .xhair svg{color:#FF2A1E}
  .xh-ring{fill:none;stroke:currentColor;stroke-width:1.6;opacity:.92}
@@ -231,6 +241,7 @@
       <option value="hell">Karte hell</option>
       <option value="mittel">Karte mittel</option>
       <option value="dunkel">Karte dunkel</option>
+      <option value="manuell">Karte manuell</option>
     </select>
     <select class="themebtn" id="zielsel" title="Ziel wählen (ohne KAI, aus dem gespeicherten Streckennetz)" style="display:none">
       <option value="">Kein Ziel</option>
@@ -288,6 +299,7 @@
       <section class="card map" id="mapcard"><h3>Seekarte</h3>
         <div class="mapwrap" id="mapwrap">
           <div id="map" class="kmap"></div>
+          <label class="dimmsel" id="dimmbox" title="Helligkeit der Karte (nur die Grundkarte)">Helligkeit<input type="range" id="dimmsel" min="20" max="100" step="5" value="100" aria-label="Helligkeit der Karte"><span class="dimmwert" id="dimmwert">100 %</span></label>
           <svg class="courseov" id="courseov" preserveAspectRatio="none"></svg>
           <div class="xhair"><svg viewBox="0 0 240 240"><circle class="xh-ring" cx="120" cy="120" r="56"/><circle class="xh-ring xh-faint" cx="120" cy="120" r="104"/><line class="xh-line" x1="16" y1="120" x2="224" y2="120"/><line class="xh-line" x1="120" y1="16" x2="120" y2="224"/></svg></div>
           <div class="ecdisbadge">SEEKARTE · OpenSeaMap</div>
@@ -352,16 +364,29 @@ function streamUrl(){ return '/api/stream?token='+encodeURIComponent(token) }
 ;(function(){
   var HKEY='bw_seekarte_helligkeit';
   function initVal(){
-    try{var v=localStorage.getItem(HKEY);if(v==='hell'||v==='mittel'||v==='dunkel')return v;}catch(e){}
+    try{var v=localStorage.getItem(HKEY);if(v==='hell'||v==='mittel'||v==='dunkel'||v==='manuell')return v;}catch(e){}
     return document.documentElement.getAttribute('data-theme')==='dark'?'dunkel':'hell';
   }
   function applyH(v){
-    var w=document.getElementById('mapwrap');if(w)w.className='mapwrap karte-'+v;
+    var w=document.getElementById('mapwrap');if(w){w.classList.remove('karte-hell','karte-mittel','karte-dunkel','karte-manuell');w.classList.add('karte-'+v)}
     var s=document.getElementById('brightsel');if(s)s.value=v;
   }
   applyH(initVal());
   var sel=document.getElementById('brightsel');
   if(sel)sel.onchange=function(){var v=sel.value;applyH(v);try{localStorage.setItem(HKEY,v)}catch(e){}};
+})()
+
+// Regler „Helligkeit“ 100–20 % in 5er-Schritten für die Stufe „Karte manuell“ (Peter 08.12.), NUR die Grundkacheln; je Monitor gemerkt
+// (bw_seekarte_dimmung). Unter 60 % wird das Fadenkreuz rot (wie bei Mittel/Dunkel), sonst auf dunkler Karte unsichtbar.
+;(function(){
+  function setDimm(n,merken){n=Math.round(Number(n)/5)*5;if(!(n>=20&&n<=100))n=100
+    var mw=document.getElementById('mapwrap');if(mw){mw.style.setProperty('--karte-dimm',String(n/100));if(n<60)mw.classList.add('tief');else mw.classList.remove('tief')}
+    var r=document.getElementById('dimmsel');if(r&&String(r.value)!==String(n))r.value=String(n)
+    var w=document.getElementById('dimmwert');if(w)w.textContent=n+' %'
+    if(merken){try{localStorage.setItem('bw_seekarte_dimmung',String(n))}catch(e){}}}
+  var v=100;try{var g=localStorage.getItem('bw_seekarte_dimmung');if(g!==null)v=Number(g)}catch(e){}
+  setDimm(v,false)
+  var r=document.getElementById('dimmsel');if(r){r.oninput=function(){setDimm(r.value,false)};r.onchange=function(){setDimm(r.value,true)}}
 })()
 
 function pol(deg,r){var a=deg*Math.PI/180;return [CX+r*Math.cos(a),CY+r*Math.sin(a)]}

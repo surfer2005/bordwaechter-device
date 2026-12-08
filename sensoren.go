@@ -45,6 +45,11 @@ type sensorWertDef struct {
 	Lampe      bool     `json:"lampe"`
 	// Woher der Wert beim Durchreichen kommt (aus KAI): Thema (MQTT-Filter) und Pfad im JSON-Inhalt, leer = ganzer Inhalt.
 	Quellen []wertQuelle `json:"quellen,omitempty"`
+	// Für „Bordwerte“ am Schiffsterminal ohne Netz (KAI ab 2026-12-08, GET /api/bord/werte): Name, Einheit und ob der Wert
+	// eine Temperatur der Decks ist. Ältere KAI schicken die Felder nicht — dann zeigt das Terminal ohne Netz keine Temperaturen.
+	Name       string `json:"name,omitempty"`
+	Einheit    string `json:"einheit,omitempty"`
+	Temperatur bool   `json:"temperatur,omitempty"`
 }
 
 // wertQuelle: eine Stelle, an der ein Wert in einer Sensor-Nachricht steht — von KAI je Geräteart gebildet, z. B.
@@ -69,7 +74,9 @@ type sensorDef struct {
 	Praefix   string          `json:"praefix"`
 	Werte     []sensorWertDef `json:"werte"`
 	Firmware  *sensorFirmware `json:"firmware"`
-	Schaltbar bool            `json:"schaltbar"` // Shelly mit Relais: aus KAI schaltbar (Steckdosen)
+	Schaltbar bool            `json:"schaltbar"`           // Shelly mit Relais: aus KAI schaltbar (Steckdosen)
+	Ort       string          `json:"ort,omitempty"`       // Bordwerte: Name der Kachel (z. B. das Deck)
+	FristMin  int             `json:"frist_min,omitempty"` // Bordwerte: ab so vielen Minuten ohne Wert gilt der Fühler als still
 }
 
 type sensorMessung struct {
@@ -120,6 +127,7 @@ type Sensorik struct {
 	defs      map[int]*sensorDef
 	puffer    []sensorMessung
 	aktuell   map[string]any       // "sensorID|schluessel" → letzter Wert
+	aktuellAt map[string]time.Time // "sensorID|schluessel" → wann der letzte Wert kam (Bordwerte ohne Netz)
 	verletzt  map[string]time.Time // seit wann eine Grenze mit Lampe verletzt ist
 	status    map[int]*sensorStatus
 	fwStand   map[int]string   // installierte Firmware-Datei je Sensor (Version)
@@ -419,7 +427,7 @@ func (s *Sensorik) eingang(z mqttZugang, topic string, payload []byte) {
 		st.Online = true
 	}
 	for _, w := range werte {
-		s.aktuell[fmt.Sprintf("%d|%s", d.ID, w.Schluessel)] = w.Wert
+		s.merke(fmt.Sprintf("%d|%s", d.ID, w.Schluessel), w.Wert, jetzt)
 		s.puffer = append(s.puffer, sensorMessung{SensorID: d.ID, Schluessel: w.Schluessel, Wert: w.Wert, At: jetzt.Format(time.RFC3339Nano)})
 	}
 	if len(s.puffer) > 50000 {
@@ -445,7 +453,7 @@ func (s *Sensorik) rohMerken(z mqttZugang, d *sensorDef, topic string, payload [
 	for _, w := range d.Werte {
 		for _, q := range w.Quellen {
 			if v, ok := wertAusQuelle(q, topic, payload); ok {
-				s.aktuell[fmt.Sprintf("%d|%s", d.ID, w.Schluessel)] = v
+				s.merke(fmt.Sprintf("%d|%s", d.ID, w.Schluessel), v, jetzt)
 				break
 			}
 		}
@@ -532,8 +540,12 @@ func (s *Sensorik) rohUebersetzen() {
 			st = &sensorStatus{SensorID: d.ID}
 			s.status[d.ID] = st
 		}
+		at, err := time.Parse(time.RFC3339Nano, r.At)
+		if err != nil {
+			at = time.Now().UTC()
+		}
 		for _, w := range werteAusNachricht(d.Art, d.Praefix, r.Thema, payload, st) {
-			s.aktuell[fmt.Sprintf("%d|%s", d.ID, w.Schluessel)] = w.Wert
+			s.merke(fmt.Sprintf("%d|%s", d.ID, w.Schluessel), w.Wert, at)
 			s.puffer = append(s.puffer, sensorMessung{SensorID: d.ID, Schluessel: w.Schluessel, Wert: w.Wert, At: r.At})
 		}
 	}
@@ -541,6 +553,18 @@ func (s *Sensorik) rohUebersetzen() {
 		s.puffer = s.puffer[len(s.puffer)-50000:]
 	}
 	s.roh, s.rohBytes = nil, 0
+}
+
+// merke: letzten Wert samt Zeitpunkt festhalten. Aufrufer hält s.mu.
+func (s *Sensorik) merke(k string, v any, at time.Time) {
+	if s.aktuell == nil {
+		s.aktuell = map[string]any{}
+	}
+	if s.aktuellAt == nil {
+		s.aktuellAt = map[string]time.Time{}
+	}
+	s.aktuell[k] = v
+	s.aktuellAt[k] = at
 }
 
 // WertVon: letzter Wert eines Sensors anhand seines Themas (für das Licht: Schlüsselschalter).

@@ -357,6 +357,10 @@ type mkZustand struct {
 	zwang    *mkZwang
 	fehler   string
 	gelesen  time.Time
+	// Bordwerte am Schiffsterminal ohne Netz (GET /api/bord/werte): letzter gelesener Wert je Messgröße (Zeit vom Gerät)
+	// und ob die Batterie eingerichtet ist (Einrichtung aus KAI, auch die zuletzt gemerkte)
+	zuletzt      map[string]mkWert
+	eingerichtet bool
 }
 
 var mkStand = &mkZustand{}
@@ -374,6 +378,17 @@ func mkAufnehmen(warte, neu []mkWert, offline bool, letzte, jetzt time.Time, int
 		warte = append([]mkWert(nil), warte[len(warte)-max:]...)
 	}
 	return warte, true
+}
+
+// zuletztMerken: letzten Wert je Messgröße mit der Uhrzeit des Geräts festhalten (Aufrufer hält z.mu).
+func (z *mkZustand) zuletztMerken(werte []mkWert, jetzt time.Time) {
+	if z.zuletzt == nil {
+		z.zuletzt = map[string]mkWert{}
+	}
+	at := jetzt.UTC().Format(time.RFC3339)
+	for _, w := range werte {
+		z.zuletzt[w.M] = mkWert{M: w.M, Wert: w.Wert, At: at}
+	}
 }
 
 func (z *mkZustand) laden() {
@@ -564,6 +579,9 @@ func (a *App) batterieLoop() {
 	for {
 		warte := mkTaktAus
 		z.ablaufPruefen(time.Now())
+		z.mu.Lock()
+		z.eingerichtet = cfg.Aktiv && cfg.Host != ""
+		z.mu.Unlock()
 		if cfg.Aktiv && cfg.Host != "" {
 			takt := time.Duration(cfg.TaktSek) * time.Second
 			if takt < 10*time.Second {
@@ -592,6 +610,7 @@ func (a *App) batterieLoop() {
 				if len(werte) > 0 {
 					z.gelesen = time.Now()
 				}
+				z.zuletztMerken(werte, time.Now())
 				z.mu.Unlock()
 			}
 			warte = mkTaktAktiv

@@ -8,7 +8,6 @@ package main
 // einem Neustart ohne Netz gilt.
 
 import (
-	"crypto/subtle"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -66,9 +65,7 @@ func bordPositionAntwort(p Position, jetzt time.Time) map[string]any {
 }
 
 func (a *App) handleBordPosition(w http.ResponseWriter, r *http.Request) {
-	tok := getBordToken()
-	gegeben := r.URL.Query().Get("token")
-	if tok == "" || subtle.ConstantTimeCompare([]byte(gegeben), []byte(tok)) != 1 {
+	if !bordTokenPasst(r) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}

@@ -761,6 +761,8 @@ func (a *App) routes() *http.ServeMux {
 	// Manuelle Position (Test, nur bei GPS-Quelle "manual")
 	// Position fürs Bord-Netz (Bildschirme/Bordmusik desselben Schiffs, mit Lese-Schlüssel aus KAI)
 	mux.HandleFunc("/api/bord/position", a.handleBordPosition)
+	mux.HandleFunc("/api/bord/werte", a.handleBordWerte) // Bordwerte am Schiffsterminal ohne Netz (bordwerte.go)
+	mux.HandleFunc("/api/bord/aufnahme", a.handleBordAufnahme) // Aufnahme-Knopf der KAI-Seekarte am Schiffsterminal (über den KAI-Kiosk, aufnahme.go)
 	// Bildschirm/Bordmusik: Position des Bordwächters für die Abspielseite (nur vom Gerät selbst)
 	mux.HandleFunc("/api/medien/position", a.handleMedienPosition)
 	a.medienRoutes(mux)     // Bedienung ohne Netz: Befehle, Stand, Bedienseite /bedienen

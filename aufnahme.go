@@ -394,6 +394,16 @@ func (a *App) aufnahmeZustand() map[string]any {
 // verlängern). Stopp und Verwerfen nur, solange die Aufnahme läuft (ab 0.1.163); danach wird sie gespeichert und gesendet.
 // Liefert einen Hinweis, wenn nichts passiert ist.
 func (a *App) aufnahmeDruck(aktion string) (bool, string) {
+	return a.aufnahmeDruckVon(aktion, "seekarte")
+}
+
+// aufnahmeDruckVon: wie aufnahmeDruck, quelle = wo gedrückt wurde: „seekarte“ (Monitor des Bordwächters) oder „kiosk“
+// (Knopf in der KAI-Seekarte am Schiffsterminal, über den KAI-Kiosk im Schiffsnetz, ab 0.1.168). Es gibt immer nur EINE
+// Aufnahme — der Monitor zeigt sie, egal wo gedrückt wurde. Der Taster bleibt „taster“.
+func (a *App) aufnahmeDruckVon(aktion, quelle string) (bool, string) {
+	if quelle != "kiosk" {
+		quelle = "seekarte"
+	}
 	cfg := a.getCfg()
 	e := aufnahmeEinstVon(cfg)
 	if aktion == "taster" {
@@ -415,13 +425,13 @@ func (a *App) aufnahmeDruck(aktion string) (bool, string) {
 			if !l.stoppen(jetzt) {
 				return false, "Die Aufnahme ist schon beendet und wird gespeichert."
 			}
-			logEvent("info", fmt.Sprintf("Aufnahme vorzeitig beendet (Stopp auf der Seekarte) um %s — wird gespeichert und an KAI gesendet", jetzt.Local().Format("15:04:05")))
+			logEvent("info", fmt.Sprintf("Aufnahme vorzeitig beendet (Stopp: %s) um %s — wird gespeichert und an KAI gesendet", ausloeserText(quelle), jetzt.Local().Format("15:04:05")))
 			return true, ""
 		}
 		if !l.verwerfen(jetzt) {
 			return false, "Die Aufnahme ist schon beendet und wird gespeichert."
 		}
-		logEvent("info", "Aufnahme verworfen (Verwerfen auf der Seekarte) — nichts gespeichert, nichts an KAI gesendet")
+		logEvent("info", "Aufnahme verworfen (Verwerfen: "+ausloeserText(quelle)+") — nichts gespeichert, nichts an KAI gesendet")
 		return true, ""
 	}
 	if l := aufn.lauf; l != nil {
@@ -444,7 +454,7 @@ func (a *App) aufnahmeDruck(aktion string) (bool, string) {
 		}
 		return false, h
 	}
-	ausloeser := "seekarte"
+	ausloeser := quelle
 	if aktion == "taster" {
 		ausloeser = "taster"
 	}
@@ -467,6 +477,9 @@ func (a *App) aufnahmeDruck(aktion string) (bool, string) {
 func ausloeserText(s string) string {
 	if s == "taster" {
 		return "Taster am Steuerstand"
+	}
+	if s == "kiosk" {
+		return "Knopf am Schiffsterminal"
 	}
 	return "Knopf auf der Seekarte"
 }
@@ -991,5 +1004,44 @@ func (a *App) handleAufnahme(w http.ResponseWriter, r *http.Request) {
 		aktion = "start"
 	}
 	ok, hinweis := a.aufnahmeDruck(aktion)
+	writeJSON(w, map[string]any{"ok": ok, "hinweis": hinweis, "aufnahme": a.aufnahmeZustand()})
+}
+
+// ---------- Schiffsterminal (KAI-Kiosk im Schiffsnetz, ab 0.1.168) ----------
+
+// handleBordAufnahme: GET/POST /api/bord/aufnahme?token=<bord_token>[&aktion=start|plus|stopp|verwerfen] — dieselben Aktionen und
+// derselbe Stand wie der Knopf auf der Seekarte am Monitor, für die KAI-Seekarte am Schiffsterminal (Peter 2026-12-08: „es sollte
+// nicht einer, der an Land das Ding bedient, einfach etwas aufzeichnen können“). Aufgerufen NUR vom KAI-Kiosk an Bord (der die
+// KAI-Seite auf localhost bedient); KAI selbst hat keinen Weg hierher. Schlüssel = Lese-Schlüssel aus dem Herzschlag (bord_token).
+// Nur am Bordwächter und nur, wenn der Knopf-Auslöser in KAI eingeschaltet ist (sonst 403, Stand lesen bleibt erlaubt).
+func (a *App) handleBordAufnahme(w http.ResponseWriter, r *http.Request) {
+	if !bordTokenPasst(r) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	cfg := a.getCfg()
+	if !istBordwaechterRolle(cfg.Rolle) {
+		http.Error(w, "keine Aufnahme an diesem Gerät", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodPost {
+		writeJSON(w, map[string]any{"aufnahme": a.aufnahmeZustand()})
+		return
+	}
+	if !aufnahmeEinstVon(cfg).Knopf {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		writeJSON(w, map[string]any{"ok": false, "hinweis": "Der Knopf auf der Seekarte ist in KAI nicht eingeschaltet.", "aufnahme": a.aufnahmeZustand()})
+		return
+	}
+	aktion := r.URL.Query().Get("aktion")
+	switch aktion {
+	case "start", "plus", "stopp", "verwerfen":
+	default:
+		http.Error(w, "aktion: start, plus, stopp oder verwerfen", http.StatusBadRequest)
+		return
+	}
+	ok, hinweis := a.aufnahmeDruckVon(aktion, "kiosk")
 	writeJSON(w, map[string]any{"ok": ok, "hinweis": hinweis, "aufnahme": a.aufnahmeZustand()})
 }
