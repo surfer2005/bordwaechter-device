@@ -282,11 +282,12 @@ func mkAbgelaufen(z *mkZwang, jetzt time.Time) bool {
 }
 
 // ── austauschbar für Tests ──
+// Eine offen gehaltene Verbindung (modbus_sitzung.go): der Marstek lehnt schnell folgende neue Verbindungen ab.
 var mkLeseReg1 = func(host string, port, unit, reg int) ([]uint16, error) {
-	return modbusReadHolding(host, port, unit, reg, 1, 4*time.Second)
+	return sitzungLesen(host, port, unit, reg, 1, 4*time.Second)
 }
 var mkSchreibe = func(host string, port, unit, reg int, wert uint16) error {
-	return modbusWriteRegister(host, port, unit, reg, wert, 4*time.Second)
+	return sitzungSchreiben(host, port, unit, reg, wert, 4*time.Second)
 }
 
 // mkAusfuehren schreibt die Schritte; bei Pruefen danach lesen und vergleichen. Rückgabe: Rückmeldung je Feld, Fehler.

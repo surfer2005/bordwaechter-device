@@ -8,7 +8,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"strings"
 	"time"
 )
@@ -54,7 +53,16 @@ type routerReading struct {
 }
 
 func (k *KaiClient) PostRouterTelemetry(readings []routerReading) error {
-	_, code, err := k.do("POST", "/api/edge/router-telemetry", map[string]any{"readings": readings})
+	return k.PostRouterTelemetryAt(readings, "")
+}
+
+// PostRouterTelemetryAt: mit Messzeit (UTC, ab KAI 2026-12-08 ausgewertet; ältere KAI übergehen das Feld).
+func (k *KaiClient) PostRouterTelemetryAt(readings []routerReading, at string) error {
+	body := map[string]any{"readings": readings}
+	if at != "" {
+		body["at"] = at
+	}
+	_, code, err := k.do("POST", "/api/edge/router-telemetry", body)
 	if err != nil {
 		return err
 	}
@@ -66,6 +74,7 @@ func (k *KaiClient) PostRouterTelemetry(readings []routerReading) error {
 
 func (a *App) routerLoop() {
 	time.Sleep(35 * time.Second)
+	rPuffer.laden()
 	for {
 		cfg := a.getCfg()
 		k := a.getKai()
@@ -75,7 +84,14 @@ func (a *App) routerLoop() {
 			regs := teltonikaRegs
 			host := strings.TrimSpace(cfg.GPS.Host)
 			port := cfg.GPS.Port
-			if kc, err := k.GetTeltonikaConfig(); err == nil {
+			// ohne Netz: letzte Registerkarte/Adresse aus KAI von der Platte (sonst fehlten die GPS-Register)
+			kc, err := k.GetTeltonikaConfig()
+			if err == nil {
+				rpKonfigSichern(kc)
+			} else if alt, ok := rpKonfigLaden(); ok {
+				kc, err = alt, nil
+			}
+			if err == nil {
 				if len(kc.Regs) > 0 {
 					regs = kc.Regs
 				}
@@ -86,10 +102,7 @@ func (a *App) routerLoop() {
 			}
 			if host != "" {
 				if rr := readRouter(cfg, regs, host, port); len(rr) > 0 {
-					if err := k.PostRouterTelemetry(rr); err != nil {
-						log.Printf("router: %v", err)
-						logEvent("warn", "Router-Telemetrie konnte nicht gesendet werden: "+err.Error())
-					}
+					routerMelden(k, rr, time.Now())
 				}
 			}
 		}
