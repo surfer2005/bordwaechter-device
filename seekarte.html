@@ -656,9 +656,9 @@ function drawMap(s){
   if(s.route_geom_reverse&&s.route_geom_reverse.length){var llr=s.route_geom_reverse.map(function(p){return [p[1],p[0]]});L.polyline(llr,{color:'#1F6E5C',weight:3,opacity:.45,dashArray:'6 6'}).addTo(klayer)}
   if(s.route_geom&&s.route_geom.length){var ll=s.route_geom.map(function(p){return [p[1],p[0]]});L.polyline(ll,{color:'#1F6E5C',weight:4,opacity:.85}).addTo(klayer);for(var i=0;i<ll.length;i++)pts.push(ll[i])}
   if(s.from_lat||s.from_lng){L.circleMarker([s.from_lat,s.from_lng],{radius:5,color:'#8a8a8a',fillColor:'#8a8a8a',fillOpacity:1,weight:1}).addTo(klayer);pts.push([s.from_lat,s.from_lng])}
-  // gestrichelte Linie zum Zielhafen + Label „→ <Ziel>"
+  // Luftlinie zum Zielhafen NUR ohne Fahrrinne (Peter 2026-12-09: „die rote Linie verwirrt“) + Label „→ <Ziel>"
   if(s.to_lat||s.to_lng){
-    if(s.pos_valid){L.polyline([[s.lat,s.lng],[s.to_lat,s.to_lng]],{color:'#C4442E',weight:2.5,dashArray:'8 7',opacity:.8}).addTo(klayer)}
+    if(s.pos_valid&&!(s.route_geom&&s.route_geom.length)){L.polyline([[s.lat,s.lng],[s.to_lat,s.to_lng]],{color:'#C4442E',weight:2.5,dashArray:'8 7',opacity:.8}).addTo(klayer)}
     var ztip='→ '+(s.to||'Ziel'); if(s.manual_km) ztip+=' · '+s.manual_km.toFixed(1)+' km'+(s.manual_mode==='line'?' (Luftlinie)':'')
     L.circleMarker([s.to_lat,s.to_lng],{radius:6,color:'#C4442E',fillColor:'#C4442E',fillOpacity:1,weight:1}).bindTooltip(ztip,{permanent:true,direction:'right',className:'harbortip',offset:[7,0]}).addTo(klayer)
     pts.push([s.to_lat,s.to_lng])
