@@ -116,8 +116,10 @@
  .tipbox b{color:#ffd98a}.tipbox small{color:#9fc4bc;font-weight:600}
  .tipbox .zu{position:absolute;top:2px;right:4px;background:none;border:0;color:#9fc4bc;font-size:15px;cursor:pointer;padding:2px 5px}
  .tipbox.fest{padding-right:28px}
- .wpbtn{position:absolute;right:10px;top:38px;pointer-events:auto;font:800 14px system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;
+ .kreihe{position:absolute;right:10px;top:38px;display:flex;gap:8px;pointer-events:none}
+ .wpbtn,.mbtn{pointer-events:auto;font:800 14px system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;
    border:1px solid #2a5c54;background:#0e2a26e6;color:#fff;cursor:pointer}
+ .mbtn.aus{color:#9fc4bc;font-weight:600}
  .wpbtn .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:#E0A33A;color:#0e2a26}
  .wpanel{position:absolute;right:10px;top:38px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;
    background:#0e2a26f0;color:#eaf6f2;border:1px solid #2a5c54;border-radius:12px;padding:8px;font:600 13px system-ui,sans-serif}
@@ -339,7 +341,7 @@
           <svg class="courseov" id="courseov" preserveAspectRatio="none"></svg>
           <div class="xhair"><svg id="xhairsvg" preserveAspectRatio="none"></svg></div>
           <svg class="extraov" id="extraov" preserveAspectRatio="none"></svg>
-          <div class="extrahtml" id="extrahtml"><div id="tipbox" class="tipbox" style="display:none"></div><button class="wpbtn" id="wpbtn" type="button">Wegpunkte</button><div class="wpanel" id="wpanel" style="display:none"></div></div>
+          <div class="extrahtml" id="extrahtml"><div id="tipbox" class="tipbox" style="display:none"></div><div class="kreihe" id="kreihe"><button class="mbtn" id="mbtn" type="button" title="Entfernung und Ankunft beim Antippen der Karte ein/aus">Messen: an</button><button class="wpbtn" id="wpbtn" type="button">Wegpunkte</button></div><div class="wpanel" id="wpanel" style="display:none"></div></div>
           <div class="ecdisbadge">SEEKARTE · OpenSeaMap</div>
           <div class="ecdisbadge kamhinweis" id="kamhinweis" style="display:none"></div>
           <div class="aufn" id="aufn" style="display:none"></div>
@@ -870,6 +872,9 @@ setInterval(drawSifa,250)
 // ── Fadenkreuz, Punkt antippen, Wegpunkte (Peter/Daniel 10.12.) ─────────────────────────────────────────────────────────
 // Ringe 75/150/225/300 m ohne Beschriftung + Vorauslinie bis zum Kartenrand, am Schiffsort (ohne Position: Kartenmitte).
 var RINGE_M=[75,150,225,300], lastS=null, hoverLL=null, tipLL=null
+// Messen (Punkt antippen/Maus → Koordinaten, Entfernung, Ankunft) ein-/ausschaltbar, gemerkt am Monitor (Peter 10.12.)
+var messenAn=true; try{ messenAn=localStorage.getItem('bw_messen')!=='aus' }catch(e){}
+function messenZeigen(){ var b=document.getElementById('mbtn'); if(!b)return; b.textContent='Messen: '+(messenAn?'an':'aus'); b.className='mbtn'+(messenAn?'':' aus') }
 var MAUS=(function(){try{return window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}})()
 function mProPx(lat,z){ return 40075016.686*Math.cos(lat*Math.PI/180)/Math.pow(2,z+8) }
 function distKm(a,b){ var R=6371.0088,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r
@@ -901,6 +906,7 @@ function anTxt(min){ return hhmm(new Date(Date.now()+min*60000)) }
 function zeitTxt(km,t){ if(!t)return '<small>Fahrzeit ab 3 km/h</small>'; var min=km/t.v*60; return minTxt(min)+' · an <b>'+anTxt(min)+'</b>' }
 function kartenTipp(ll){ var p=[ll.lat,ll.lng]
   if(wpSetzen){ if(wp.pts.length<20){ if(!wp.pts.length){ wp.stand=(lastS&&lastS.bordbuch_stand)||0; wp.aktiv=0 } wp.pts.push(p); wpSpeichern() } wpPanelZeigen(); drawExtras(); return }
+  if(!messenAn)return
   tipLL=p; drawExtras() }
 function drawExtras(){
   var ov=document.getElementById('extraov'), tb=document.getElementById('tipbox'); if(!ov||!kmap)return
@@ -918,7 +924,7 @@ function drawExtras(){
   }
   // Angetippter (bzw. mit der Maus gezeigter) Punkt
   var ll=hoverLL?[hoverLL.lat,hoverLL.lng]:tipLL
-  if(ll&&!wpSetzen){ var q=pt(ll)
+  if(ll&&!wpSetzen&&messenAn){ var q=pt(ll)
     if(shipLL){ var a2=pt(shipLL); h+='<line x1="'+a2.x.toFixed(1)+'" y1="'+a2.y.toFixed(1)+'" x2="'+q.x.toFixed(1)+'" y2="'+q.y.toFixed(1)+'" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 5" stroke-opacity=".9"/>' }
     h+='<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="7" fill="none" stroke="#C4442E" stroke-width="2"/>'
     var t=tempo(), txt=koord(ll)
@@ -947,7 +953,8 @@ function wpPruefen(s){
 function wpPanelZeigen(){
   var b=document.getElementById('wpbtn'), p=document.getElementById('wpanel'); if(!b||!p)return
   b.innerHTML='Wegpunkte'+(wp.pts.length?'<span class="n">'+wp.pts.length+'</span>':'')
-  b.style.display=wpOffen?'none':''; p.style.display=wpOffen?'':'none'; if(!wpOffen)return
+  var kr=document.getElementById('kreihe'); if(kr)kr.style.display=wpOffen?'none':''
+  p.style.display=wpOffen?'':'none'; messenZeigen(); if(!wpOffen)return
   var t=tempo(), h='<div class="kopf">Wegpunkte<button class="zu" type="button" data-a="zu" title="Schließen">✕</button></div>'
   h+='<div class="reihe"><button class="knopf'+(wpSetzen?' an':'')+'" type="button" data-a="setzen">'+(wpSetzen?'✓ Punkte setzen':'Punkte setzen')+'</button></div>'
   if(wpSetzen)h+='<div class="hinw">Auf die Karte tippen: neuer Punkt '+(wp.pts.length+1)+'</div>'
@@ -968,6 +975,9 @@ function wpPanelZeigen(){
 ;(function(){
   var b=document.getElementById('wpbtn'), p=document.getElementById('wpanel'); if(!b||!p)return
   b.onclick=function(ev){ ev.stopPropagation(); wpOffen=true; tipLL=null; wpPanelZeigen(); drawExtras() }
+  var mb=document.getElementById('mbtn')
+  if(mb)mb.onclick=function(ev){ ev.stopPropagation(); messenAn=!messenAn; try{localStorage.setItem('bw_messen',messenAn?'an':'aus')}catch(e){}
+    if(!messenAn){ tipLL=null; hoverLL=null } messenZeigen(); drawExtras() }
   p.onclick=function(ev){ ev.stopPropagation(); var t=ev.target, a=t.closest('[data-a]'), w=t.closest('[data-w]'), z=t.closest('[data-i]')
     if(a){ var k=a.getAttribute('data-a')
       if(k==='zu'){ wpOffen=false; wpSetzen=false; wpFrage=false }
