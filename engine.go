@@ -70,6 +70,8 @@ type Status struct {
 	HatBordbuch          bool         `json:"hat_bordbuch"`
 	BundleAgeSec         int          `json:"bundle_age_sec"`
 	Hint                 string       `json:"hint"`
+	BordbuchStand        int          `json:"bordbuch_stand"`    // höchste Nummer der heutigen Bordbücher aus KAI (0 = unbekannt); Seekarte löscht damit ihre Wegpunkte bei neuer Schicht
+	ReiseKmh             float64      `json:"reise_kmh"`         // Reisetempo laut Fahrprofil (aktuelle Fahrt, sonst irgendeine des Tages; 0 = keins) — Fahrzeit auf der Seekarte im Stand
 	NextLogbookHint      bool         `json:"next_logbook_hint"` // am Ziel + kein weiteres Leg → Bordbuch für nächste Fahrt
 	Nachlauf             bool         `json:"nachlauf"`          // Soll-Ankunft vorbei, Schiff noch nicht angekommen → diese Fahrt bleibt (ab 0.1.152)
 	Horn                 bool         `json:"horn"`
@@ -499,6 +501,7 @@ func computeAdvisory(b *Bundle, pos Position, now time.Time, tolDefault float64)
 	st.Reg = b.Ship.RegistrationNumber
 	st.ShipID = b.Ship.ID
 	st.HatBordbuch = b.HatBordbuch
+	st.BordbuchStand, st.ReiseKmh = bordbuchStand(b), reiseKmhAus(b)
 	tol := b.Thresholds.ToleranceKmh
 	if tol <= 0 {
 		tol = tolDefault
@@ -777,6 +780,9 @@ func computeAdvisory(b *Bundle, pos Position, now time.Time, tolDefault float64)
 		st.Verdict = bew.Verdict
 		st.Zone = bew.Zone
 		if bew.Profil {
+			if leg.Profil.ReiseKmh > 0 {
+				st.ReiseKmh = leg.Profil.ReiseKmh
+			}
 			st.ProfilQuelle = leg.Profil.Quelle
 			if st.ProfilQuelle == "" {
 				st.ProfilQuelle = "schiff"
@@ -1064,4 +1070,26 @@ func signhalf(x float64) float64 {
 		return -0.5
 	}
 	return 0.5
+}
+
+// bordbuchStand: höchste Bordbuch-Nummer des Tages aus KAI (0 = KAI schickt keine). Die Seekarte merkt sie sich beim
+// ersten Wegpunkt; kommt ein neueres Bordbuch (neue Schicht), löscht sie die Wegpunkte (Peter 10.12.).
+func bordbuchStand(b *Bundle) int {
+	m := 0
+	for _, id := range b.Bordbuecher {
+		if id > m {
+			m = id
+		}
+	}
+	return m
+}
+
+// reiseKmhAus: Reisetempo der ersten Fahrt des Tages mit Fahrprofil (Rückfall, wenn die laufende Fahrt keins hat).
+func reiseKmhAus(b *Bundle) float64 {
+	for _, l := range b.Legs {
+		if l.Profil != nil && l.Profil.ReiseKmh > 0 {
+			return l.Profil.ReiseKmh
+		}
+	}
+	return 0
 }

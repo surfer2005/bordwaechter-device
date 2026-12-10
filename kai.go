@@ -56,6 +56,7 @@ type Bundle struct {
 		Unit            string  `json:"unit"`
 	} `json:"thresholds"`
 	HatBordbuch bool   `json:"hatBordbuch"`
+	Bordbuecher []int  `json:"bordbuecher"` // Nummern der heutigen Bordbücher (ab KAI 10.12.2026; fehlt bei älterem KAI)
 	Haefen      []Hafen `json:"haefen"` // Häfen/Landestellen mit Hafenkreis (SIFA/Kamera-Alarm ruht darin)
 	Legs        []Leg  `json:"legs"`
 	GeneratedAt string `json:"generated_at"`
