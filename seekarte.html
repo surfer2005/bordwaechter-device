@@ -121,7 +121,7 @@
    border:1px solid #2a5c54;background:#0e2a26e6;color:#fff;cursor:pointer}
  .mbtn.aus{color:#9fc4bc;font-weight:600}
  .wpbtn .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:#E0A33A;color:#0e2a26}
- .wpanel{position:absolute;right:10px;top:38px;width:min(330px,calc(100% - 20px));max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;
+ .wpanel{position:absolute;right:10px;top:38px;width:min(370px,calc(100% - 20px));max-height:calc(100% - 110px);overflow:auto;pointer-events:auto;
    background:#0e2a26f0;color:#eaf6f2;border:1px solid #2a5c54;border-radius:12px;padding:8px;font:600 13px system-ui,sans-serif}
  .wpanel .kopf{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;padding:2px 4px 6px}
  .wpanel .kopf .zu{margin-left:auto;background:none;border:0;color:#9fc4bc;font-size:18px;cursor:pointer;padding:2px 8px}
@@ -139,6 +139,31 @@
  .wpanel .fuss{border-top:1px solid #2a5c54;margin-top:6px;padding:8px 4px 2px;font-family:var(--mono);font-size:12px}
  .wpanel .reihe{display:flex;gap:6px;flex-wrap:wrap;padding:4px 2px}
  .wpanel .hinw{color:#ffd98a;padding:4px 4px 6px;font-size:12px}
+ /* Ebenen (Peter 11.12.): Messen, Planquadrate, Unsere Schiffe, Seezeichen erklären — EIN Knopf „Ebenen“ mit Ausklappliste neben „Wegpunkte“
+    (vier Knöpfe nebeneinander passen hochkant bei 150 % nicht). Gleiche Machart wie „Messen“ (mbtn), gemerkt am Monitor. */
+ .ebpanel{position:absolute;right:10px;top:86px;display:flex;flex-direction:column;align-items:stretch;gap:6px;pointer-events:auto;
+   background:#0e2a26f0;border:1px solid #2a5c54;border-radius:12px;padding:8px;width:min(250px,calc(100% - 20px))} /* farbe-ok: Farben der Seekarten-Knöpfe (mbtn) */
+ .ebpanel .mbtn{text-align:left}
+ .ebpanel .ebq{color:#9fc4bc;font:600 11px system-ui,sans-serif;padding:2px 4px 0;line-height:1.35} /* farbe-ok: wie .mbtn.aus */
+ .ebbtn .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:#54BC9F;color:#0e2a26} /* farbe-ok: Seekarten-Grün */
+ /* Planquadrat, in dem das Schiff ist (auch bei ausgeschalteter Ebene — Notfall: „Wo seid ihr?“), rechts neben den Zoom-Knöpfen */
+ .ecdisbadge.pqbadge{right:auto;left:58px;top:10px;font-size:13px;letter-spacing:.04em;color:#fff;background:#0e2a26e6;padding:5px 10px}
+ .ecdisbadge.pqbadge b{color:#ffb3e1} /* farbe-ok: Magenta wie die Planquadrat-Linien */
+ .ecdisbadge.flhinw{right:auto;top:auto;left:50%;bottom:34px;transform:translateX(-50%);color:#ffd98a}
+ .pqov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:401}
+ .tipbox.karte{white-space:normal;max-width:min(320px,calc(100% - 20px));font-family:system-ui,sans-serif;font-size:13px}
+ .tipbox.karte .tk{font-weight:800;font-size:14px;color:#fff}
+ .tipbox.karte .tm{color:#9fc4bc;font-weight:600;font-size:12px;margin-top:2px}
+ .tipbox.karte .te{margin-top:5px;font-weight:600;line-height:1.4}
+ .tipbox.karte .tq{color:#8fa6a1;font-size:10.5px;margin-top:5px}
+ /* Wegpunkte umsortieren: Griff ≡ zum Ziehen (Maus und Finger) und ▲▼ für den Touch-Monitor */
+ .wpanel .griff{flex:none;width:30px;min-height:36px;display:grid;place-items:center;color:#9fc4bc;font-size:18px;cursor:grab;touch-action:none;user-select:none}
+ .wpanel .pf{flex:none;display:flex;flex-direction:column;gap:2px}
+ .wpanel .pf button{background:none;border:1px solid #2a5c54;color:#cfe5df;border-radius:6px;width:30px;height:22px;font-size:11px;line-height:1;cursor:pointer;padding:0}
+ .wpanel .pf button:disabled{opacity:.3;cursor:default}
+ .wpanel .zeile.zieht{opacity:.55;border-style:dashed;border-color:#E0A33A}
+ .wpanel .zeile.ziel-vor{box-shadow:inset 0 3px 0 #E0A33A}
+ .wpanel .zeile.ziel-nach{box-shadow:inset 0 -3px 0 #E0A33A}
  /* Kartenhelligkeit: nur die Grundkarten-Kacheln abdunkeln, Seezeichen/Marker unberührt. */
  .karte-mittel .seekarte-base{filter:brightness(.62) contrast(.96) saturate(.88)}
  .karte-dunkel .seekarte-base{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.85)}
@@ -338,12 +363,15 @@
         <div class="mapwrap" id="mapwrap">
           <div id="map" class="kmap"></div>
           <label class="dimmsel" id="dimmbox" title="Helligkeit der Karte (nur die Grundkarte)">Helligkeit<input type="range" id="dimmsel" min="20" max="100" step="5" value="100" aria-label="Helligkeit der Karte"><span class="dimmwert" id="dimmwert">100 %</span></label>
+          <svg class="pqov" id="pqov" preserveAspectRatio="none"></svg>
           <svg class="courseov" id="courseov" preserveAspectRatio="none"></svg>
           <div class="xhair"><svg id="xhairsvg" preserveAspectRatio="none"></svg></div>
           <svg class="extraov" id="extraov" preserveAspectRatio="none"></svg>
-          <div class="extrahtml" id="extrahtml"><div id="tipbox" class="tipbox" style="display:none"></div><div class="kreihe" id="kreihe"><button class="mbtn" id="mbtn" type="button" title="Entfernung und Ankunft beim Antippen der Karte ein/aus">Messen: an</button><button class="wpbtn" id="wpbtn" type="button">Wegpunkte</button></div><div class="wpanel" id="wpanel" style="display:none"></div></div>
+          <div class="extrahtml" id="extrahtml"><div id="tipbox" class="tipbox" style="display:none"></div><div class="kreihe" id="kreihe"><button class="mbtn ebbtn" id="ebbtn" type="button" title="Messen, Planquadrate, Unsere Schiffe, Seezeichen erklären ein/aus">Ebenen ▾</button><button class="wpbtn" id="wpbtn" type="button">Wegpunkte</button></div><div class="ebpanel" id="ebpanel" style="display:none"></div><div class="wpanel" id="wpanel" style="display:none"></div></div>
           <div class="ecdisbadge">SEEKARTE · OpenSeaMap</div>
           <div class="ecdisbadge kamhinweis" id="kamhinweis" style="display:none"></div>
+          <div class="ecdisbadge pqbadge" id="pqbadge" style="display:none"></div>
+          <div class="ecdisbadge flhinw" id="flhinw" style="display:none"></div>
           <div class="aufn" id="aufn" style="display:none"></div>
         </div>
       </section>
@@ -557,6 +585,7 @@ function render(s){
   else kh.style.display='none'
 
   aufnahmeZeigen(s.aufnahme)
+  pqBadge(s)
   ansichtSetzen(s,hasAdvisory)
   lastS=s; wpPruefen(s)
   drawMap(s)
@@ -699,6 +728,7 @@ function drawMap(s){
     // Seezeichen-Overlay (transparent, darüber). Offline: lädt einfach nicht, kein Crash.
     seamark=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,opacity:.95,attribution:'© OpenSeaMap'}).addTo(kmap)
     klayer=L.layerGroup().addTo(kmap)
+    ebAttribution() // Quellenangabe der eingeschalteten Ebenen (Planquadrate, Seezeichen)
     // Kurslinien-Overlay bei jeder Karten-Bewegung/Drehung neu zeichnen.
     kmap.on('move zoom moveend zoomend rotate viewreset',function(){ drawCourseOverlay() })
     // Nutzer-Interaktion über Leaflet-Events (fängt AUCH die +/- Zoom-Knöpfe, anders als reine DOM-Events)
@@ -758,7 +788,7 @@ function drawCourseOverlay(){
   if(s.from_lat||s.from_lng){ var f=kmap.latLngToContainerPoint([s.from_lat,s.from_lng]); h+='<circle cx="'+f.x.toFixed(1)+'" cy="'+f.y.toFixed(1)+'" r="5" fill="#8a8a8a" stroke="#fff" stroke-width="1.5"/>' }
   if(s.to_lat||s.to_lng){ var t=kmap.latLngToContainerPoint([s.to_lat,s.to_lng]); h+='<circle cx="'+t.x.toFixed(1)+'" cy="'+t.y.toFixed(1)+'" r="6" fill="#C4442E" stroke="#fff" stroke-width="1.6"/>' }
   ov.innerHTML=h
-  drawXhair(); drawExtras()
+  drawPlanquadrate(); drawXhair(); drawExtras()
 }
 
 async function load(){
@@ -874,7 +904,7 @@ setInterval(drawSifa,250)
 var RINGE_M=[75,150,225,300], lastS=null, hoverLL=null, tipLL=null
 // Messen (Punkt antippen/Maus → Koordinaten, Entfernung, Ankunft) ein-/ausschaltbar, gemerkt am Monitor (Peter 10.12.)
 var messenAn=true; try{ messenAn=localStorage.getItem('bw_messen')!=='aus' }catch(e){}
-function messenZeigen(){ var b=document.getElementById('mbtn'); if(!b)return; b.textContent='Messen: '+(messenAn?'an':'aus'); b.className='mbtn'+(messenAn?'':' aus') }
+function messenZeigen(){ ebZeigen() }
 var MAUS=(function(){try{return window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}})()
 function mProPx(lat,z){ return 40075016.686*Math.cos(lat*Math.PI/180)/Math.pow(2,z+8) }
 function distKm(a,b){ var R=6371.0088,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r
@@ -904,15 +934,22 @@ function kmTxt(km){ return km<1?Math.round(km*1000)+' m':fmt1(km)+' km' }
 function minTxt(min){ min=Math.round(min); return min<60?min+' min':Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min' }
 function anTxt(min){ return hhmm(new Date(Date.now()+min*60000)) }
 function zeitTxt(km,t){ if(!t)return '<small>Fahrzeit ab 3 km/h</small>'; var min=km/t.v*60; return minTxt(min)+' · an <b>'+anTxt(min)+'</b>' }
+// Reihenfolge beim Antippen der Karte (Peter 11.12.): 1. offene Ebenen-Liste schließen · 2. Wegpunkt setzen (wenn „Punkte setzen“ an)
+// · 3. eigenes Schiff der Flotte in der Nähe (Unsere Schiffe an) · 4. Seezeichen in der Nähe (Seezeichen erklären an) · 5. Messen.
 function kartenTipp(ll){ var p=[ll.lat,ll.lng]
+  if(ebOffen){ ebOffen=false; ebZeigen(); return }
+  karteInfo=null
   if(wpSetzen){ if(wp.pts.length<20){ if(!wp.pts.length){ wp.stand=(lastS&&lastS.bordbuch_stand)||0; wp.aktiv=0 } wp.pts.push(p); wpSpeichern() } wpPanelZeigen(); drawExtras(); return }
-  if(!messenAn)return
+  var treffer=(EB.flotte&&flotteTreffer(p))||(EB.zeichen&&zeichenTreffer(p))
+  if(treffer){ karteInfo=treffer; tipLL=null; drawExtras(); return }
+  if(!messenAn){ drawExtras(); return }
   tipLL=p; drawExtras() }
 function drawExtras(){
   var ov=document.getElementById('extraov'), tb=document.getElementById('tipbox'); if(!ov||!kmap)return
   var sz=kmap.getSize(); ov.setAttribute('viewBox','0 0 '+sz.x+' '+sz.y)
   var h='', G='#E0A33A'
   function pt(ll){ return kmap.latLngToContainerPoint(ll) }
+  h+=zeichenRinge()+flotteZeichnen()
   // Wegpunkte: Linie Schiff → aktiver Punkt (gestrichelt), Punkte untereinander, Nummern
   if(wp.pts.length){
     var ps=wp.pts.map(pt)
@@ -923,8 +960,15 @@ function drawExtras(){
       h+='<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4.5).toFixed(1)+'" text-anchor="middle" font-size="'+(akt?14:12)+'" font-weight="800" font-family="system-ui,sans-serif" fill="#0e2a26">'+(i+1)+'</text>' })
   }
   // Angetippter (bzw. mit der Maus gezeigter) Punkt
-  var ll=hoverLL?[hoverLL.lat,hoverLL.lng]:tipLL
-  if(ll&&!wpSetzen&&messenAn){ var q=pt(ll)
+  var ll=karteInfo?null:(hoverLL?[hoverLL.lat,hoverLL.lng]:tipLL)
+  if(karteInfo&&!wpSetzen){ var qi=pt(karteInfo.ll)
+    h+='<circle cx="'+qi.x.toFixed(1)+'" cy="'+qi.y.toFixed(1)+'" r="15" fill="none" stroke="#fff" stroke-width="3"/><circle cx="'+qi.x.toFixed(1)+'" cy="'+qi.y.toFixed(1)+'" r="15" fill="none" stroke="#0e2a26" stroke-width="1.5"/>'
+    tb.className='tipbox fest karte'; tb.innerHTML=karteInfo.html()+'<button class="zu" type="button" title="Schließen">✕</button>'; tb.style.display=''
+    var bw0=tb.offsetWidth||260, bh0=tb.offsetHeight||90, x0=qi.x+18, y0=qi.y+18
+    if(x0+bw0>sz.x-6)x0=qi.x-18-bw0; if(y0+bh0>sz.y-6)y0=qi.y-18-bh0; x0=Math.max(6,x0); y0=Math.max(6,y0)
+    tb.style.left=x0+'px'; tb.style.top=y0+'px'
+    var zu0=tb.querySelector('.zu'); if(zu0)zu0.onclick=function(ev){ ev.stopPropagation(); karteInfo=null; drawExtras() }
+  } else if(ll&&!wpSetzen&&messenAn){ var q=pt(ll)
     if(shipLL){ var a2=pt(shipLL); h+='<line x1="'+a2.x.toFixed(1)+'" y1="'+a2.y.toFixed(1)+'" x2="'+q.x.toFixed(1)+'" y2="'+q.y.toFixed(1)+'" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 5" stroke-opacity=".9"/>' }
     h+='<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="7" fill="none" stroke="#fff" stroke-width="3"/><circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="7" fill="none" stroke="#C4442E" stroke-width="2"/>'
     var t=tempo(), txt=koord(ll)
@@ -939,6 +983,142 @@ function drawExtras(){
   } else tb.style.display='none'
   ov.innerHTML=h }
 
+// ── Ebenen (Peter 11.12.): Messen · Planquadrate · Unsere Schiffe · Seezeichen erklären ──────────────────────────────────────────
+// Ein Knopf „Ebenen ▾“ mit Ausklappliste; jeder Schalter gemerkt am Monitor (localStorage bw_eb_<name>, Messen wie bisher bw_messen).
+// Planquadrate (Kantonspolizei Thurgau, CC BY 4.0) und Seezeichen (OpenStreetMap, ODbL) kommen mit dem Streckennetz aus KAI und liegen
+// am Gerät (/api/seekarte/ebenen) — sie sind ohne Netz da. „Unsere Schiffe“ braucht Netz (/api/seekarte/flotte, alle 25 s, nur wenn an).
+var EB={planq:false,flotte:false,zeichen:false}, ebOffen=false, ebenen=null, ebenenAt=0, karteInfo=null
+try{ ['planq','flotte','zeichen'].forEach(function(k){ EB[k]=localStorage.getItem('bw_eb_'+k)==='an' }) }catch(e){}
+var EB_NAME={messen:'Messen',planq:'Planquadrate',flotte:'Unsere Schiffe',zeichen:'Seezeichen erklären'}
+var EB_ATTR={planq:'© Kanton Thurgau, Kantonspolizei – Planquadrate Bodensee, CC BY 4.0',zeichen:'Seezeichen © OpenStreetMap-Mitwirkende, ODbL'}
+function ebAn(k){ return k==='messen'?messenAn:!!EB[k] }
+function ebZeigen(){
+  var b=document.getElementById('ebbtn'), p=document.getElementById('ebpanel'); if(!b||!p)return
+  var n=['messen','planq','flotte','zeichen'].filter(ebAn).length
+  b.innerHTML='Ebenen'+(n?'<span class="n">'+n+'</span>':'')+' '+(ebOffen?'▴':'▾')
+  p.style.display=ebOffen?'':'none'; if(!ebOffen)return
+  var h=''
+  ;['messen','planq','flotte','zeichen'].forEach(function(k){ var an=ebAn(k)
+    h+='<button class="mbtn'+(an?'':' aus')+'" type="button" data-eb="'+k+'">'+EB_NAME[k]+': '+(an?'an':'aus')+'</button>' })
+  if(EB.flotte)h+='<div class="ebq">Unsere Schiffe nur mit Netz (Stand alle 25 s).</div>'
+  if(EB.planq)h+='<div class="ebq">'+EB_ATTR.planq+'</div>'
+  if(EB.zeichen)h+='<div class="ebq">'+EB_ATTR.zeichen+'. Antippen eines Zeichens erklärt es.</div>'
+  p.innerHTML=h }
+function ebAttribution(){ if(!kmap||!kmap.attributionControl)return
+  ;['planq','zeichen'].forEach(function(k){ kmap.attributionControl.removeAttribution(EB_ATTR[k]); if(EB[k])kmap.attributionControl.addAttribution(EB_ATTR[k]) }) }
+function ebUmschalten(k){
+  if(k==='messen'){ messenAn=!messenAn; try{localStorage.setItem('bw_messen',messenAn?'an':'aus')}catch(e){} if(!messenAn){ tipLL=null; hoverLL=null } }
+  else { EB[k]=!EB[k]; try{localStorage.setItem('bw_eb_'+k,EB[k]?'an':'aus')}catch(e){} if(!EB[k])karteInfo=null }
+  if(k==='flotte'){ flotte.at=0; if(EB.flotte)flotteLaden(); else flotteHinweis() }
+  if((k==='planq'||k==='zeichen')&&EB[k])ebenenLaden()
+  ebAttribution(); ebZeigen(); drawPlanquadrate(); drawExtras() }
+;(function(){
+  var b=document.getElementById('ebbtn'), p=document.getElementById('ebpanel'); if(!b||!p)return
+  b.onclick=function(ev){ ev.stopPropagation(); ebOffen=!ebOffen; ebZeigen() }
+  p.onclick=function(ev){ ev.stopPropagation(); var t=ev.target.closest('[data-eb]'); if(t)ebUmschalten(t.getAttribute('data-eb')) }
+  ebZeigen()
+})()
+// Feste Ebenen vom Gerät holen (nur wenn eine davon an ist); nach 30 min neu (KAI frischt das Streckennetz alle ~6 h auf)
+async function ebenenLaden(){
+  if(!(EB.planq||EB.zeichen))return
+  if(ebenen&&Date.now()-ebenenAt<30*60000)return
+  try{ var r=await fetch('/api/seekarte/ebenen'+(token?('?token='+encodeURIComponent(token)):''),{cache:'no-store'})
+    if(!r.ok)return; var d=await r.json(); if(d&&!d.fehlt){ ebenen=d; ebenenAt=Date.now(); ebAttribution(); drawPlanquadrate(); drawExtras() } }catch(e){} }
+// Planquadrat, in dem das Schiff gerade ist (rechnet das Gerät, /api/display) — immer, auch bei ausgeschalteter Ebene: im Notfall
+// fragt die Wasserschutzpolizei nach dem Planquadrat; die Zahl soll dann schon dastehen, ohne erst einen Schalter zu suchen.
+function pqBadge(s){ var e=document.getElementById('pqbadge'); if(!e)return
+  if(s&&s.pos_valid&&s.planquadrat){ e.innerHTML='Planquadrat <b>'+s.planquadrat+'</b>'; e.style.display='' } else e.style.display='none' }
+// Planquadrate: dünne Linien + Nummer mittig (Nummer nur, wenn das Feld groß genug gezeichnet ist). Eigenes SVG (leaflet-rotate).
+var PQ_FARBE='#C2185B' // farbe-ok: Magenta wie die Planquadrate auf den Seekarten
+function drawPlanquadrate(){
+  var ov=document.getElementById('pqov'); if(!ov||!kmap)return
+  if(!EB.planq||!ebenen||!ebenen.planquadrate){ ov.innerHTML=''; return }
+  var sz=kmap.getSize(); ov.setAttribute('viewBox','0 0 '+sz.x+' '+sz.y)
+  var h='', M=60
+  ebenen.planquadrate.felder.forEach(function(f){
+    var q=f.p.map(function(c){ return kmap.latLngToContainerPoint(c) })
+    var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,cx=0,cy=0
+    q.forEach(function(a){ minX=Math.min(minX,a.x); maxX=Math.max(maxX,a.x); minY=Math.min(minY,a.y); maxY=Math.max(maxY,a.y); cx+=a.x; cy+=a.y })
+    if(maxX<-M||minX>sz.x+M||maxY<-M||minY>sz.y+M)return
+    h+='<polygon points="'+q.map(function(a){return a.x.toFixed(1)+','+a.y.toFixed(1)}).join(' ')+'" fill="none" stroke="'+PQ_FARBE+'" stroke-width="1.2" stroke-opacity=".6"/>'
+    if(maxX-minX>=44){ cx/=q.length; cy/=q.length
+      h+='<text x="'+cx.toFixed(1)+'" y="'+(cy+5).toFixed(1)+'" text-anchor="middle" font-size="'+(maxX-minX>=110?15:12)+'" font-weight="700" font-family="system-ui,sans-serif" fill="'+PQ_FARBE+'" fill-opacity=".75" stroke="#fff" stroke-opacity=".7" stroke-width="3" paint-order="stroke">'+f.nr+'</text>' } })
+  ov.innerHTML=h }
+// ── Unsere Schiffe ──
+var flotte={schiffe:[],ok:true,alt:false,at:0}
+async function flotteLaden(){
+  if(!EB.flotte)return
+  if(Date.now()-flotte.at<20000)return
+  flotte.at=Date.now()
+  try{ var r=await fetch('/api/seekarte/flotte'+(token?('?token='+encodeURIComponent(token)):''),{cache:'no-store'})
+    var d=r.ok?await r.json():null
+    if(d){ flotte.schiffe=Array.isArray(d.schiffe)?d.schiffe:[]; flotte.ok=!!d.ok; flotte.alt=!d.ok&&flotte.schiffe.length>0 } else { flotte.ok=false; flotte.alt=flotte.schiffe.length>0 }
+  }catch(e){ flotte.ok=false; flotte.alt=flotte.schiffe.length>0 }
+  flotteHinweis(); drawExtras() }
+setInterval(flotteLaden,25000)
+function flotteHinweis(){ var e=document.getElementById('flhinw'); if(!e)return
+  if(EB.flotte&&!flotte.ok){ e.textContent='Andere Schiffe nur mit Netz'+(flotte.alt?' · letzter Stand':''); e.style.display='' } else e.style.display='none' }
+function alterMin(z){ var t=Date.parse(z); return isFinite(t)?Math.max(0,(Date.now()-t)/60000):999 }
+function alterTxt(min){ min=Math.round(min); return min<1?'gerade eben':(min<60?'vor '+min+' min':'vor '+Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min') }
+// Punkt in Richtung Kurs (für das Dreieck: unabhängig davon, wie die Karte gedreht ist)
+function vorausPunkt(lat,lng,kurs,m){ var r=Math.PI/180, d=m/6371008.8, a=kurs*r, la=lat*r, lo=lng*r
+  var la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(a))
+  var lo2=lo+Math.atan2(Math.sin(a)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2))
+  return [la2/r,lo2/r] }
+var FL_FARBE='#1E6FD9', FL_ALT='#8a8a8a' // farbe-ok: eigene Schiffe blau, älter als 5 min bzw. ohne Netz grau
+function flotteZeichnen(){
+  if(!EB.flotte||!kmap||!flotte.schiffe.length)return ''
+  var sz=kmap.getSize(), h=''
+  flotte.schiffe.forEach(function(f){
+    var q=kmap.latLngToContainerPoint([f.lat,f.lng]); if(q.x<-40||q.y<-40||q.x>sz.x+40||q.y>sz.y+40)return
+    var grau=flotte.alt||!flotte.ok||alterMin(f.zeit)>5, c=grau?FL_ALT:FL_FARBE
+    if(f.kurs!=null){ var v=kmap.latLngToContainerPoint(vorausPunkt(f.lat,f.lng,f.kurs,300)), w=Math.atan2(v.y-q.y,v.x-q.x)
+      function ecke(dw,l){ return (q.x+Math.cos(w+dw)*l).toFixed(1)+','+(q.y+Math.sin(w+dw)*l).toFixed(1) }
+      h+='<polygon points="'+ecke(0,15)+' '+ecke(2.5,10)+' '+ecke(-2.5,10)+'" fill="'+c+'" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' }
+    else h+='<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="7" fill="'+c+'" stroke="#fff" stroke-width="2"/>'
+    h+='<text x="'+(q.x+14).toFixed(1)+'" y="'+(q.y-10).toFixed(1)+'" font-size="12.5" font-weight="800" font-family="system-ui,sans-serif" fill="'+c+'" stroke="#fff" stroke-width="3.2" paint-order="stroke">'+esc(f.name||'')+'</text>' })
+  return h }
+function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
+// nächstes Objekt innerhalb von 26 Bildpunkten um den angetippten Punkt
+function naechstes(liste,ll,lage){ if(!kmap)return null; var p=kmap.latLngToContainerPoint(ll), best=null, bd=26
+  liste.forEach(function(o){ var q=kmap.latLngToContainerPoint(lage(o)), d=Math.hypot(q.x-p.x,q.y-p.y); if(d<bd){ bd=d; best=o } }); return best }
+function flotteTreffer(ll){ var f=naechstes(flotte.schiffe,ll,function(o){return [o.lat,o.lng]}); if(!f)return null
+  return { ll:[f.lat,f.lng], html:function(){ var km=shipLL?distKm(shipLL,[f.lat,f.lng]):null
+    return '<div class="tk">'+esc(f.name)+'</div><div class="te">'+(f.kmh!=null?fmt1(f.kmh)+' km/h':'')+(f.kurs!=null?' · Kurs '+Math.round(f.kurs)+'°':'')+
+      (km!=null?'<br>Entfernung '+kmTxt(km):'')+'<br>Position '+alterTxt(alterMin(f.zeit))+(flotte.alt||!flotte.ok?' · ohne Netz, letzter Stand':'')+'</div>' } } }
+// ── Seezeichen erklären: dezente Ringe um antippbare Zeichen (ab Zoom 14), Kärtchen mit Art + Erklärung aus KAI (seezeichen-erklaerung.js) ──
+var SZ_FARBE='#7B2CBF' // farbe-ok: violett, unterscheidet sich von Route (grün), Wegpunkten (gelb), Planquadraten (magenta)
+function zeichenSichtbar(){ if(!EB.zeichen||!ebenen||!ebenen.seezeichen||!kmap)return []
+  var b=kmap.getBounds().pad(0.15); return ebenen.seezeichen.punkte.filter(function(z){ return b.contains([z[0],z[1]]) }) }
+function zeichenRinge(){ if(!EB.zeichen||!kmap||kmap.getZoom()<14)return ''
+  var h=''; zeichenSichtbar().forEach(function(z){ var q=kmap.latLngToContainerPoint([z[0],z[1]])
+    h+='<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="11" fill="none" stroke="'+SZ_FARBE+'" stroke-width="1.5" stroke-opacity=".7" stroke-dasharray="3 3"/>' }); return h }
+function zeichenTreffer(ll){ var z=naechstes(zeichenSichtbar(),ll,function(o){return [o[0],o[1]]}); if(!z)return null
+  var a=ebenen.seezeichen.arten[z[2]]||{art:'Seezeichen'}
+  return { ll:[z[0],z[1]], html:function(){ return '<div class="tk">'+esc(a.art)+(z[3]?' · '+esc(z[3]):'')+'</div>'+(a.merkmale?'<div class="tm">'+esc(a.merkmale)+'</div>':'')+
+    (a.erkl?'<div class="te">'+esc(a.erkl)+'</div>':'')+'<div class="tq">Seezeichen © OpenStreetMap-Mitwirkende · maßgeblich ist die amtliche Kennzeichnung</div>' } } }
+// ── Wegpunkte umsortieren (Peter 11.12.): reine Regel, geprüft in server/test/seekarte-wegpunkte.test.js ──
+/*wpVerschieben*/function wpVerschieben(w,von,nach){
+  var pts=w.pts.slice(), n=pts.length
+  if(von<0||von>=n||nach<0||nach>=n||von===nach)return {pts:pts,aktiv:w.aktiv}
+  var aktivPunkt=w.aktiv<n?pts[w.aktiv]:null
+  var p=pts.splice(von,1)[0]; pts.splice(nach,0,p)
+  return {pts:pts,aktiv:aktivPunkt?pts.indexOf(aktivPunkt):w.aktiv} }/*ende*/
+var wpZug=null
+function wpZiehenEinrichten(p){
+  function zeilen(){ return Array.prototype.slice.call(p.querySelectorAll('.zeile')) }
+  function ziel(y){ var z=zeilen(), t=z.length-1; for(var i=0;i<z.length;i++){ var r=z[i].getBoundingClientRect(); if(y<r.top+r.height/2){ t=i; break } } return t }
+  p.addEventListener('pointerdown',function(ev){ var g=ev.target.closest('.griff'); if(!g)return
+    ev.preventDefault(); ev.stopPropagation(); var von=parseInt(g.getAttribute('data-g'),10)
+    wpZug={von:von,nach:von,id:ev.pointerId}; try{g.setPointerCapture(ev.pointerId)}catch(e){}
+    var z=zeilen()[von]; if(z)z.classList.add('zieht') })
+  p.addEventListener('pointermove',function(ev){ if(!wpZug||ev.pointerId!==wpZug.id)return; ev.preventDefault()
+    var t=ziel(ev.clientY); wpZug.nach=t
+    zeilen().forEach(function(z,i){ z.classList.toggle('ziel-vor',i===t&&t<wpZug.von); z.classList.toggle('ziel-nach',i===t&&t>wpZug.von) }) })
+  function ende(ev){ if(!wpZug||ev.pointerId!==wpZug.id)return; var z=wpZug; wpZug=null
+    if(z.nach!==z.von){ var w2=wpVerschieben(wp,z.von,z.nach); wp.pts=w2.pts; wp.aktiv=w2.aktiv; wpSpeichern() }
+    wpPanelZeigen(); drawExtras() }
+  p.addEventListener('pointerup',ende); p.addEventListener('pointercancel',ende) }
 // Wegpunkte: nur für die laufende Schicht. Gemerkt am Monitor (übersteht Neustart); kommt aus KAI ein neueres Bordbuch
 // (bordbuch_stand höher als beim ersten Punkt), werden sie gelöscht. Erreicht das Schiff den gewählten Punkt bis auf 75 m,
 // geht die Wahl auf den nächsten (aktiv = Anzahl → alle erreicht).
@@ -952,8 +1132,10 @@ function wpPruefen(s){
   if(wp.pts.length&&s.pos_valid&&wp.aktiv<wp.pts.length&&distKm([s.lat,s.lng],wp.pts[wp.aktiv])<=0.075){ wp.aktiv++; wpSpeichern() } }
 function wpPanelZeigen(){
   var b=document.getElementById('wpbtn'), p=document.getElementById('wpanel'); if(!b||!p)return
+  if(wpZug)return // während des Ziehens nicht neu zeichnen (der 2-s-Abruf würde die Zeile unter dem Finger austauschen)
   b.innerHTML='Wegpunkte'+(wp.pts.length?'<span class="n">'+wp.pts.length+'</span>':'')
   var kr=document.getElementById('kreihe'); if(kr)kr.style.display=wpOffen?'none':''
+  if(wpOffen&&ebOffen){ ebOffen=false; ebZeigen() }
   p.style.display=wpOffen?'':'none'; messenZeigen(); if(!wpOffen)return
   var t=tempo(), h='<div class="kopf">Wegpunkte<button class="zu" type="button" data-a="zu" title="Schließen">✕</button></div>'
   h+='<div class="reihe"><button class="knopf'+(wpSetzen?' an':'')+'" type="button" data-a="setzen">'+(wpSetzen?'✓ Punkte setzen':'Punkte setzen')+'</button></div>'
@@ -964,7 +1146,7 @@ function wpPanelZeigen(){
       info=kmTxt(km)+(t?' · bis hier '+minTxt(sum/t.v*60)+' · an <b>'+anTxt(sum/t.v*60)+'</b>':'') }
     else if(vorbei)info='erreicht'
     else info='keine Position des Schiffs'
-    h+='<div class="zeile'+(i===wp.aktiv?' aktiv':'')+(vorbei?' vorbei':'')+'" data-i="'+i+'"><span class="nr">'+(i+1)+'</span><span class="wt">'+koord(q)+'<br>'+info+'</span><button class="weg" type="button" data-w="'+i+'" title="Punkt löschen">✕</button></div>' })
+    h+='<div class="zeile'+(i===wp.aktiv?' aktiv':'')+(vorbei?' vorbei':'')+'" data-i="'+i+'"><span class="griff" data-g="'+i+'" title="Ziehen zum Umsortieren">≡</span><span class="pf"><button type="button" data-hoch="'+i+'" title="Nach oben"'+(i===0?' disabled':'')+'>▲</button><button type="button" data-runter="'+i+'" title="Nach unten"'+(i===wp.pts.length-1?' disabled':'')+'>▼</button></span><span class="nr">'+(i+1)+'</span><span class="wt">'+koord(q)+'<br>'+info+'</span><button class="weg" type="button" data-w="'+i+'" title="Punkt löschen">✕</button></div>' })
   if(wp.pts.length){
     if(wp.aktiv>=wp.pts.length)h+='<div class="fuss">Letzter Punkt erreicht.</div>'
     else if(ok)h+='<div class="fuss">Bis Punkt '+wp.pts.length+': '+kmTxt(sum)+(t?' · '+minTxt(sum/t.v*60)+' · an <b>'+anTxt(sum/t.v*60)+'</b>':' · Fahrzeit ab 3 km/h')+(t&&t.reise?'<br>mit Reisetempo '+Math.round(t.v)+' km/h':'')+'</div>'
@@ -975,11 +1157,11 @@ function wpPanelZeigen(){
 ;(function(){
   var b=document.getElementById('wpbtn'), p=document.getElementById('wpanel'); if(!b||!p)return
   b.onclick=function(ev){ ev.stopPropagation(); wpOffen=true; tipLL=null; wpPanelZeigen(); drawExtras() }
-  var mb=document.getElementById('mbtn')
-  if(mb)mb.onclick=function(ev){ ev.stopPropagation(); messenAn=!messenAn; try{localStorage.setItem('bw_messen',messenAn?'an':'aus')}catch(e){}
-    if(!messenAn){ tipLL=null; hoverLL=null } messenZeigen(); drawExtras() }
   p.onclick=function(ev){ ev.stopPropagation(); var t=ev.target, a=t.closest('[data-a]'), w=t.closest('[data-w]'), z=t.closest('[data-i]')
-    if(a){ var k=a.getAttribute('data-a')
+    var hoch=t.closest('[data-hoch]'), runter=t.closest('[data-runter]')
+    if(t.closest('.griff'))return
+    if(hoch||runter){ var von=parseInt((hoch||runter).getAttribute(hoch?'data-hoch':'data-runter'),10); var w2=wpVerschieben(wp,von,von+(hoch?-1:1)); wp.pts=w2.pts; wp.aktiv=w2.aktiv; wpSpeichern() }
+    else if(a){ var k=a.getAttribute('data-a')
       if(k==='zu'){ wpOffen=false; wpSetzen=false; wpFrage=false }
       else if(k==='setzen'){ wpSetzen=!wpSetzen; tipLL=null }
       else if(k==='alle')wpFrage=true
@@ -988,9 +1170,11 @@ function wpPanelZeigen(){
     else if(w){ var i=parseInt(w.getAttribute('data-w'),10); wp.pts.splice(i,1); if(wp.aktiv>i)wp.aktiv--; if(wp.aktiv>wp.pts.length)wp.aktiv=wp.pts.length; if(!wp.pts.length)wp={stand:0,aktiv:0,pts:[]}; wpSpeichern() }
     else if(z){ wp.aktiv=parseInt(z.getAttribute('data-i'),10); wpSpeichern() }
     wpPanelZeigen(); drawExtras() }
+  wpZiehenEinrichten(p)
   wpPanelZeigen()
 })()
 load(); setInterval(load,2000)
+ebenenLaden(); setInterval(ebenenLaden,5*60000); flotteLaden()
 loadLandings(); setInterval(loadLandings,60000) // Anlegestellen nachladen (Streckennetz kann später erst eintreffen)
 </script>
 <script src="/neuladen.js"></script>

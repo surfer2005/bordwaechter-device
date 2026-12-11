@@ -199,6 +199,8 @@ type NetSegment struct {
 }
 type NetworkData struct {
 	Segments []NetSegment `json:"segments"`
+	// Feste Ebenen der Seekarte (Planquadrate, Seezeichen) aus KAI ab 2026-12-11 — roh gespeichert, s. seekarteebenen.go
+	Seekarte json.RawMessage `json:"seekarte,omitempty"`
 }
 
 func (k *KaiClient) GetNetwork() (*NetworkData, error) {

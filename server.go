@@ -233,6 +233,16 @@ func (a *App) statusWithInfo() map[string]any {
 	if sys := a.getSys(); sys != nil {
 		m["system"] = sys
 	}
+	// Planquadrat (Kantonspolizei Thurgau), in dem das Schiff gerade ist — nur mit gültiger Position (seekarteebenen.go)
+	if v, _ := m["pos_valid"].(bool); v {
+		if n := a.getNet(); n != nil {
+			lat, _ := m["lat"].(float64)
+			lng, _ := m["lng"].(float64)
+			if nr := planquadratFuer(pqFelder(n.Seekarte), lat, lng); nr != "" {
+				m["planquadrat"] = nr
+			}
+		}
+	}
 	// Größe der Seekarte im Hochformat (Einstellung aus KAI, Vorgabe kompakt)
 	m["groesse"] = "kompakt"
 	if c := a.getCfg(); c != nil && c.DisplaySize == "gross" {
@@ -361,6 +371,7 @@ func (a *App) routes() *http.ServeMux {
 		_, _ = w.Write(seekarteHTML)
 	})
 	mux.HandleFunc("/neuladen.js", handleNeuladenJS)
+	a.seekarteRouten(mux) // Planquadrate, Seezeichen, Unsere Schiffe (seekarteebenen.go)
 	mux.HandleFunc("/api/display", func(w http.ResponseWriter, r *http.Request) {
 		// Der Kiosk AUF DEM GERÄT selbst (localhost) darf ohne Token lesen — physisch sicher;
 		// der Token schützt nur den Zugriff aus dem Netz.

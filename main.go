@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const version = "0.1.173"
+const version = "0.1.174"
 
 // imAddon: läuft als Home-Assistant-Add-on (Übergang, z. B. MS-KONSTANZ 2026-11) — der Rechner gehört Home Assistant:
 // kein Hostname/SSH/VNC/Netzwerk/Kiosk setzen, keine Selbstaktualisierung (die macht Home Assistant).
@@ -149,12 +149,14 @@ func (a *App) setNet(n *NetworkData) { a.mu.Lock(); a.net = n; a.mu.Unlock() }
 // netLoop: Streckennetz + Anlegestellen von KAI holen und cachen (für den Standalone-/Offline-Modus).
 // Beim Start aus dem Platten-Cache laden, dann bei Verbindung gelegentlich auffrischen.
 func (a *App) netLoop() {
-	if n := loadNetwork(); n != nil && len(n.Segments) > 0 {
+	if n := loadNetwork(); n != nil && (len(n.Segments) > 0 || len(n.Seekarte) > 0) {
 		a.setNet(n)
 	}
 	for {
 		if k := a.getKai(); k != nil && a.getCfg().EdgeToken != "" {
-			if n, err := k.GetNetwork(); err == nil && len(n.Segments) > 0 {
+			// Ebenen der Seekarte (Planquadrate, Seezeichen) reisen mit; ohne Segmente bleiben die gespeicherten (seekarteebenen.go)
+			if n, err := k.GetNetwork(); err == nil && (len(n.Segments) > 0 || len(n.Seekarte) > 0) {
+				n = netzZusammenfuehren(a.getNet(), n)
 				a.setNet(n)
 				saveNetwork(n)
 			}
