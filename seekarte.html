@@ -139,6 +139,14 @@
  .wpanel .fuss{border-top:1px solid #2a5c54;margin-top:6px;padding:8px 4px 2px;font-family:var(--mono);font-size:12px}
  .wpanel .reihe{display:flex;gap:6px;flex-wrap:wrap;padding:4px 2px}
  .wpanel .hinw{color:#ffd98a;padding:4px 4px 6px;font-size:12px}
+ /* Mann über Bord (ab 0.1.175): rote Leiste ÜBER der Karte (verdeckt nichts auf der Karte), roter Knopf oben in „Ebenen“ */
+ .mobleiste{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
+ .mobz{display:flex;align-items:center;gap:8px;background:#D50000;color:#fff;border-radius:9px;padding:5px 6px 5px 12px;font:800 13.5px system-ui,sans-serif;cursor:pointer;min-height:38px} /* farbe-ok: Signalrot Mann über Bord */
+ .mobz.warten{background:#8E0000;cursor:default} /* farbe-ok: dunkleres Signalrot */
+ .mobz .mt{flex:1;min-width:0;line-height:1.3}
+ .mobx{flex:none;background:#ffffff26;border:1px solid #ffffff80;color:#fff;border-radius:7px;min-height:30px;padding:0 10px;font:800 13px system-ui,sans-serif;cursor:pointer} /* farbe-ok: auf Signalrot */
+ .mobx.ja{background:#fff;color:#B00000} /* farbe-ok: auf Signalrot */
+ .ebpanel .mbtn.mobbtn{background:#D50000;border-color:#ff8a80;color:#fff;font-weight:900;text-align:center} /* farbe-ok: Signalrot */
  /* Ebenen (Peter 11.12.): Messen, Planquadrate, Unsere Schiffe, Seezeichen erklären — EIN Knopf „Ebenen“ mit Ausklappliste neben „Wegpunkte“
     (vier Knöpfe nebeneinander passen hochkant bei 150 % nicht). Gleiche Machart wie „Messen“ (mbtn), gemerkt am Monitor. */
  .ebpanel{position:absolute;right:10px;top:86px;display:flex;flex-direction:column;align-items:stretch;gap:6px;pointer-events:auto;
@@ -360,6 +368,7 @@
         <div class="fact sp"><div class="k">Prognose</div><div class="v" id="buffer">—</div></div>
       </section>
       <section class="card map" id="mapcard"><h3>Seekarte</h3>
+        <div class="mobleiste" id="mobleiste" style="display:none"></div>
         <div class="mapwrap" id="mapwrap">
           <div id="map" class="kmap"></div>
           <label class="dimmsel" id="dimmbox" title="Helligkeit der Karte (nur die Grundkarte)">Helligkeit<input type="range" id="dimmsel" min="20" max="100" step="5" value="100" aria-label="Helligkeit der Karte"><span class="dimmwert" id="dimmwert">100 %</span></label>
@@ -586,6 +595,7 @@ function render(s){
 
   aufnahmeZeigen(s.aufnahme)
   pqBadge(s)
+  if(mob.length||mobWarten)mobZeigen() // Entfernung/Peilung live
   ansichtSetzen(s,hasAdvisory)
   lastS=s; wpPruefen(s)
   drawMap(s)
@@ -709,6 +719,9 @@ function recenterMap(initZoom){ if(!kmap)return; recentering=true
   if(kmap.setBearing)kmap.setBearing(-curBearing) // course-up: Kurs nach oben
   // Zoom: beim ◎/Maßstab-Wechsel auf die gewählte Stufe (INITZOOM); sonst folgen und den Nutzer-Zoom
   // nur so lange behalten, wie er frisch ist — nach 30 s (IDLE_MS) zurück auf die gewählte Stufe.
+  // Mann über Bord: Antippen der roten Leiste zeigt den Punkt 30 s lang (◎ = sofort zurück zum Schiff)
+  if(mobBlick&&!initZoom&&Date.now()<mobBlick.bis){ kmap.setView(mobBlick.ll, kmap.getZoom(), {animate:false}); recentering=false; userMoved=false; return }
+  if(initZoom) mobBlick=null
   if(initZoom) userZoom=false
   var frisch = userZoom && (Date.now()-lastInteract) < IDLE_MS
   var z = (initZoom||!frisch) ? INITZOOM : kmap.getZoom()
@@ -907,8 +920,6 @@ var messenAn=true; try{ messenAn=localStorage.getItem('bw_messen')!=='aus' }catc
 function messenZeigen(){ ebZeigen() }
 var MAUS=(function(){try{return window.matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}})()
 function mProPx(lat,z){ return 40075016.686*Math.cos(lat*Math.PI/180)/Math.pow(2,z+8) }
-function distKm(a,b){ var R=6371.0088,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r
-  var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(h))) }
 function xhPunkt(){ var sz=kmap.getSize(); return shipLL?kmap.latLngToContainerPoint(shipLL):{x:sz.x/2,y:sz.y/2} }
 function drawXhair(){
   var sv=document.getElementById('xhairsvg'); if(!sv||!kmap)return
@@ -922,9 +933,6 @@ function drawXhair(){
   h+='<line class="xh-line" x1="'+c.x.toFixed(1)+'" y1="'+c.y.toFixed(1)+'" x2="'+c.x.toFixed(1)+'" y2="'+(c.y+rMax).toFixed(1)+'"/>'
   sv.innerHTML=h }
 // Koordinaten wie auf der Seekarte: Grad und Dezimalminuten
-function koord(ll){ function f(v,p,n){ var a=Math.abs(v),g=Math.floor(a),m=(a-g)*60
-    return g+'° '+m.toFixed(3).replace('.',',').padStart(6,'0')+'′ '+(v>=0?p:n) }
-  return f(ll[0],'N','S')+'  '+f(ll[1],'O','W') }
 // Tempo für Fahrzeiten: aktuelle Geschwindigkeit; im Stand (< 3 km/h) das Reisetempo aus dem Fahrprofil
 function tempo(){ var s=lastS; if(!s)return null
   if(s.pos_valid&&(s.ist_kmh||0)>=3)return {v:s.ist_kmh,reise:false}
@@ -937,6 +945,7 @@ function zeitTxt(km,t){ if(!t)return '<small>Fahrzeit ab 3 km/h</small>'; var mi
 // Reihenfolge beim Antippen der Karte (Peter 11.12.): 1. offene Ebenen-Liste schließen · 2. Wegpunkt setzen (wenn „Punkte setzen“ an)
 // · 3. eigenes Schiff der Flotte in der Nähe (Unsere Schiffe an) · 4. Seezeichen in der Nähe (Seezeichen erklären an) · 5. Messen.
 function kartenTipp(ll){ var p=[ll.lat,ll.lng]
+  if(mobWarten){ mobSetzen(p); return } // Mann über Bord ohne Position: dieser Tipp setzt den Punkt
   if(ebOffen){ ebOffen=false; ebZeigen(); return }
   karteInfo=null
   if(wpSetzen){ if(wp.pts.length<20){ if(!wp.pts.length){ wp.stand=(lastS&&lastS.bordbuch_stand)||0; wp.aktiv=0 } wp.pts.push(p); wpSpeichern() } wpPanelZeigen(); drawExtras(); return }
@@ -959,6 +968,7 @@ function drawExtras(){
       h+='<circle cx="'+q.x.toFixed(1)+'" cy="'+q.y.toFixed(1)+'" r="'+r+'" fill="'+(vorbei?'#8fa6a1':G)+'" stroke="#fff" stroke-width="'+(akt?3:2)+'"/>'
       h+='<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4.5).toFixed(1)+'" text-anchor="middle" font-size="'+(akt?14:12)+'" font-weight="800" font-family="system-ui,sans-serif" fill="#0e2a26">'+(i+1)+'</text>' })
   }
+  h+=mobZeichnen() // Mann über Bord: immer sichtbar, solange ein Punkt gesetzt ist
   // Angetippter (bzw. mit der Maus gezeigter) Punkt
   var ll=karteInfo?null:(hoverLL?[hoverLL.lat,hoverLL.lng]:tipLL)
   if(karteInfo&&!wpSetzen){ var qi=pt(karteInfo.ll)
@@ -983,6 +993,77 @@ function drawExtras(){
   } else tb.style.display='none'
   ov.innerHTML=h }
 
+// ── Mann über Bord (Peter 11.12., ab 0.1.175): reine Regeln, geprüft in server/test/seekarte-mob.test.js ──
+// Ein Tipp auf „Mann über Bord“ (oben in „Ebenen“) setzt SOFORT einen Punkt an der Schiffsposition des Augenblicks (ohne Position: der
+// nächste Tipp auf die Karte). Gemerkt am Monitor (localStorage bw_mob), unabhängig von Wegpunkten und Schicht, bis er gelöscht wird.
+// Keine Meldung an KAI, kein Alarm.
+/*mobRegeln*/
+function distKm(a,b){ var R=6371.0088,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r
+  var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(h))) }
+// Koordinaten wie auf der Seekarte: Grad und Dezimalminuten
+function koord(ll){ function f(v,p,n){ var a=Math.abs(v),g=Math.floor(a),m=(a-g)*60
+    return g+'° '+m.toFixed(3).replace('.',',').padStart(6,'0')+'′ '+(v>=0?p:n) }
+  return f(ll[0],'N','S')+'  '+f(ll[1],'O','W') }
+// rechtweisende Peilung von a nach b in Grad (0 = Nord, 90 = Ost)
+function peilungGrad(a,b){ var r=Math.PI/180, la1=a[0]*r, la2=b[0]*r, dLo=(b[1]-a[1])*r
+  var y=Math.sin(dLo)*Math.cos(la2), x=Math.cos(la1)*Math.sin(la2)-Math.sin(la1)*Math.cos(la2)*Math.cos(dLo)
+  return (Math.round(Math.atan2(y,x)/r)+360)%360 }
+function mobEntf(km){ return km<1?Math.round(km*1000)+' m':(Math.round(km*10)/10).toString().replace('.',',')+' km' }
+function mobUhr(ms){ var d=new Date(ms); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') }
+// Planquadrat (Strahlverfahren, gleiche Regel wie im Gerät und in KAI)
+function mobPlanquadrat(felder,ll){ if(!felder)return ''
+  for(var k=0;k<felder.length;k++){ var p=felder[k].p, drin=false
+    for(var i=0,j=p.length-1;i<p.length;j=i++){ var yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1]
+      if((yi>ll[0])!==(yj>ll[0])&&ll[1]<(xj-xi)*(ll[0]-yi)/(yj-yi)+xi)drin=!drin }
+    if(drin)return felder[k].nr }
+  return '' }
+// gespeicherte Liste lesen (kaputt/leer → [])
+function mobLesen(t){ try{ var l=JSON.parse(t||'[]'); return Array.isArray(l)?l.filter(function(m){ return m&&isFinite(m.lat)&&isFinite(m.lng)&&m.nr>0 }):[] }catch(e){ return [] } }
+// neuer Punkt: Nummer = höchste + 1 (MOB 1, MOB 2 …; nach dem Löschen wird keine Nummer doppelt vergeben, solange noch Punkte da sind)
+function mobNeu(liste,ll,at,pq){ var nr=1; liste.forEach(function(m){ if(m.nr>=nr)nr=m.nr+1 })
+  return liste.concat([{nr:nr,lat:+ll[0].toFixed(6),lng:+ll[1].toFixed(6),at:at,pq:pq||''}]) }
+// Zeile der roten Leiste; ship = Schiffsposition [lat,lng] oder null
+function mobZeile(m,ship){ var t='Mann über Bord'+(m.nr>1||m.mehr?' '+m.nr:'')+' '+mobUhr(m.at)+' · '+koord([m.lat,m.lng]).replace('  ',' ')
+  if(m.pq)t+=' · Planquadrat '+m.pq
+  if(ship){ var km=distKm(ship,[m.lat,m.lng]); t+=' · '+mobEntf(km)+(km>=0.015?' · Peilung '+String(peilungGrad(ship,[m.lat,m.lng])).padStart(3,'0')+'°':'') } // unter 15 m keine Peilung
+  return t }
+/*mobEnde*/
+var mob=mobLesen((function(){ try{ return localStorage.getItem('bw_mob') }catch(e){ return null } })()), mobWarten=false, mobFrage=0, mobBlick=null
+function mobSpeichern(){ try{ localStorage.setItem('bw_mob',JSON.stringify(mob)) }catch(e){} }
+function mobSetzen(ll,pq){ mob=mobNeu(mob,ll,Date.now(),pq||mobPlanquadrat(ebenen&&ebenen.planquadrate&&ebenen.planquadrate.felder,ll)); mobWarten=false; mobSpeichern(); ebenenLaden(); mobZeigen(); drawExtras() }
+function mobKnopf(){ ebOffen=false; ebZeigen()
+  if(lastS&&lastS.pos_valid&&isFinite(lastS.lat)&&isFinite(lastS.lng)){ mobSetzen([lastS.lat,lastS.lng],lastS.planquadrat) }
+  else { mobWarten=true; mobZeigen() } }
+// Rote Leiste über der Karte (verdeckt nichts auf der Karte): je Punkt eine Zeile, Antippen zentriert die Karte 30 s auf den Punkt
+function mobZeigen(){ var e=document.getElementById('mobleiste'); if(!e)return
+  if(!mob.length&&!mobWarten){ e.style.display='none'; e.innerHTML=''; return }
+  var h=''
+  if(mobWarten)h+='<div class="mobz warten"><span class="mt">Keine Position – Punkt auf der Karte antippen</span><button type="button" class="mobx" data-mob="abbruch">Abbrechen</button></div>'
+  mob.forEach(function(m){ var mm={nr:m.nr,lat:m.lat,lng:m.lng,at:m.at,pq:m.pq,mehr:mob.length>1}
+    if(mobFrage===m.nr)h+='<div class="mobz"><span class="mt">Punkt MOB '+m.nr+' löschen?</span><button type="button" class="mobx ja" data-mob="ja">Ja, löschen</button><button type="button" class="mobx" data-mob="nein">Nein</button></div>'
+    else h+='<div class="mobz" data-mobzeig="'+m.nr+'" title="Karte auf den Punkt zentrieren"><span class="mt">'+esc(mobZeile(mm,shipLL))+(mobBlick&&mobBlick.nr===m.nr&&Date.now()<mobBlick.bis?' · Karte zeigt den Punkt (◎ = zurück zum Schiff)':'')+'</span><button type="button" class="mobx" data-mobweg="'+m.nr+'" title="Punkt löschen">✕</button></div>' })
+  e.innerHTML=h; e.style.display='' }
+;(function(){ var e=document.getElementById('mobleiste'); if(!e)return
+  e.onclick=function(ev){ var t=ev.target, a=t.closest('[data-mob]'), w=t.closest('[data-mobweg]'), z=t.closest('[data-mobzeig]')
+    if(a){ var k=a.getAttribute('data-mob')
+      if(k==='abbruch')mobWarten=false
+      else if(k==='nein')mobFrage=0
+      else if(k==='ja'){ var nr=mobFrage; mob=mob.filter(function(m){ return m.nr!==nr }); mobFrage=0; if(mobBlick&&mobBlick.nr===nr)mobBlick=null; mobSpeichern() } }
+    else if(w)mobFrage=parseInt(w.getAttribute('data-mobweg'),10)
+    else if(z){ var n=parseInt(z.getAttribute('data-mobzeig'),10), m=mob.filter(function(x){ return x.nr===n })[0]
+      if(m){ mobBlick={nr:n,ll:[m.lat,m.lng],bis:Date.now()+IDLE_MS}; recenterMap(false) } }
+    mobZeigen(); drawExtras() }
+  mobZeigen() })()
+var MOB_ROT='#D50000' // farbe-ok: Mann über Bord — Signalrot, hebt sich von Route, Wegpunkten und Planquadraten ab
+function mobZeichnen(){ if(!kmap||!mob.length)return ''
+  var h=''
+  mob.forEach(function(m){ var q=kmap.latLngToContainerPoint([m.lat,m.lng]), x=q.x.toFixed(1), y=q.y.toFixed(1)
+    if(shipLL){ var a=kmap.latLngToContainerPoint(shipLL); h+='<line x1="'+a.x.toFixed(1)+'" y1="'+a.y.toFixed(1)+'" x2="'+x+'" y2="'+y+'" stroke="#fff" stroke-width="5" stroke-opacity=".8"/><line x1="'+a.x.toFixed(1)+'" y1="'+a.y.toFixed(1)+'" x2="'+x+'" y2="'+y+'" stroke="'+MOB_ROT+'" stroke-width="2.5" stroke-dasharray="9 6"/>' }
+    h+='<circle cx="'+x+'" cy="'+y+'" r="17" fill="'+MOB_ROT+'" fill-opacity=".18" stroke="'+MOB_ROT+'" stroke-width="2"/>'
+    h+='<circle cx="'+x+'" cy="'+y+'" r="9" fill="'+MOB_ROT+'" stroke="#fff" stroke-width="3"/>'
+    h+='<line x1="'+(q.x-5).toFixed(1)+'" y1="'+(q.y-5).toFixed(1)+'" x2="'+(q.x+5).toFixed(1)+'" y2="'+(q.y+5).toFixed(1)+'" stroke="#fff" stroke-width="2.4"/><line x1="'+(q.x+5).toFixed(1)+'" y1="'+(q.y-5).toFixed(1)+'" x2="'+(q.x-5).toFixed(1)+'" y2="'+(q.y+5).toFixed(1)+'" stroke="#fff" stroke-width="2.4"/>'
+    h+='<text x="'+(q.x+21).toFixed(1)+'" y="'+(q.y+5).toFixed(1)+'" font-size="14" font-weight="900" font-family="system-ui,sans-serif" fill="'+MOB_ROT+'" stroke="#fff" stroke-width="3.5" paint-order="stroke">MOB '+m.nr+'</text>' })
+  return h }
 // ── Ebenen (Peter 11.12.): Messen · Planquadrate · Unsere Schiffe · Seezeichen erklären ──────────────────────────────────────────
 // Ein Knopf „Ebenen ▾“ mit Ausklappliste; jeder Schalter gemerkt am Monitor (localStorage bw_eb_<name>, Messen wie bisher bw_messen).
 // Planquadrate (Kantonspolizei Thurgau, CC BY 4.0) und Seezeichen (OpenStreetMap, ODbL) kommen mit dem Streckennetz aus KAI und liegen
@@ -997,7 +1078,7 @@ function ebZeigen(){
   var n=['messen','planq','flotte','zeichen'].filter(ebAn).length
   b.innerHTML='Ebenen'+(n?'<span class="n">'+n+'</span>':'')+' '+(ebOffen?'▴':'▾')
   p.style.display=ebOffen?'':'none'; if(!ebOffen)return
-  var h=''
+  var h='<button class="mbtn mobbtn" type="button" data-mobsetzen="1" title="Punkt an der Schiffsposition dieses Augenblicks setzen">Mann über Bord</button>'
   ;['messen','planq','flotte','zeichen'].forEach(function(k){ var an=ebAn(k)
     h+='<button class="mbtn'+(an?'':' aus')+'" type="button" data-eb="'+k+'">'+EB_NAME[k]+': '+(an?'an':'aus')+'</button>' })
   if(EB.flotte)h+='<div class="ebq">Unsere Schiffe nur mit Netz (Stand alle 25 s).</div>'
@@ -1015,12 +1096,12 @@ function ebUmschalten(k){
 ;(function(){
   var b=document.getElementById('ebbtn'), p=document.getElementById('ebpanel'); if(!b||!p)return
   b.onclick=function(ev){ ev.stopPropagation(); ebOffen=!ebOffen; ebZeigen() }
-  p.onclick=function(ev){ ev.stopPropagation(); var t=ev.target.closest('[data-eb]'); if(t)ebUmschalten(t.getAttribute('data-eb')) }
+  p.onclick=function(ev){ ev.stopPropagation(); if(ev.target.closest('[data-mobsetzen]')){ mobKnopf(); return } var t=ev.target.closest('[data-eb]'); if(t)ebUmschalten(t.getAttribute('data-eb')) }
   ebZeigen()
 })()
 // Feste Ebenen vom Gerät holen (nur wenn eine davon an ist); nach 30 min neu (KAI frischt das Streckennetz alle ~6 h auf)
 async function ebenenLaden(){
-  if(!(EB.planq||EB.zeichen))return
+  if(!(EB.planq||EB.zeichen||mob.length))return // Mann über Bord braucht die Planquadrate für einen auf der Karte gesetzten Punkt
   if(ebenen&&Date.now()-ebenenAt<30*60000)return
   try{ var r=await fetch('/api/seekarte/ebenen'+(token?('?token='+encodeURIComponent(token)):''),{cache:'no-store'})
     if(!r.ok)return; var d=await r.json(); if(d&&!d.fehlt){ ebenen=d; ebenenAt=Date.now(); ebAttribution(); drawPlanquadrate(); drawExtras() } }catch(e){} }
